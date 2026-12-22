@@ -21,6 +21,7 @@ end $$;
 create function app.como(p text) returns void language sql as $$ select set_config('test.uid', (select id::text from auth.users where email = p), false) $$;
 
 select app.at('2026-12-28 10:00');
+update app.config set project_url = 'https://x' where id = 1;
 insert into auth.users(email, raw_user_meta_data) values ('m@x','{"name":"Mestre"}'),('a@x','{"name":"Ana"}'),('b@x','{"name":"Bia"}'),('c@x','{"name":"Caio"}'),('d@x','{"name":"Davi"}');
 select app.promote_master('m@x', false);
 select app.como('a@x');
@@ -33,6 +34,15 @@ select public.admin_set_payment(id, '2027-01-01', true) from public.profiles whe
 select app.como('a@x');
 select app.fails('select public.admin_overview(''2027-01-01'')', '%master%', 'participante não administra');
 select app.eq((public.portfolio(auth.uid())->>'equity')::numeric, 100000::numeric, 'capital inicial 100 mil');
+
+-- avisos
+select app.como('d@x');
+select app.fails($$select public.push_subscribe('https://fcm.googleapis.com/a','k','a')$$, '%não liberado%', 'pendente não liga avisos');
+select app.como('a@x');
+select app.fails($$select public.push_subscribe('https://exemplo.com/a','k','a')$$, '%compatível%', 'recusa endereço que não é serviço de aviso');
+select public.push_subscribe('https://fcm.googleapis.com/ana','k','a');
+select app.eq((select jsonb_agg(i->>'title') from jsonb_array_elements(public.robot_notices()->'items') i), '["Avisos ligados"]'::jsonb, 'aviso de confirmação');
+select app.eq(jsonb_array_length(public.robot_notices()->'items'), 0, 'aviso não se repete');
 
 -- 04/01/2027: primeiro pregão
 select app.at('2027-01-04 09:59');
@@ -115,6 +125,48 @@ select app.eq((select count(*) from pg_proc, regexp_split_to_table(prosrc, ';') 
   where pronamespace in ('app'::regnamespace,'public'::regnamespace)
     and proname <> 'at' and st ~* '\m(update|delete from) (public|app)\.' and st !~* '\mwhere\M'), 0::bigint, 'nenhum UPDATE ou DELETE sem WHERE');
 
+select app.eq((select count(*) from app.notices where key like 'ordem-%' and title in ('Compra executada','Venda executada')) > 0, true, 'ordem executada gera aviso');
+select app.eq((select count(*) from app.notices n join auth.users u on u.id = n.user_id where u.email <> 'a@x'), 0::bigint, 'quem não ligou não gera aviso');
+
+-- volume mínimo
+select app.at('2027-01-27 11:00'); select app.como('a@x');
+select public.robot_lookup(jsonb_build_object('ticker','CGRA4','price',21,'market_time',app.ts('2027-01-27 10:40'),'turnover',90000));
+select app.fails($$select public.place_order('CGRA4','buy','market',1)$$, '%negocia pouco%', 'ação pouco negociada não pode ser comprada');
+select app.como('m@x'); select public.admin_asset('CGRA4','',true); select app.como('a@x');
+select public.place_order('CGRA4','buy','market',1);
+delete from public.orders where ticker = 'CGRA4';
+select app.eq((select (x->>'ativo') from jsonb_array_elements(public.audit_log()) a, lateral (select a->'detail' x) z where a->>'action' = 'ativo_alterado' limit 1), 'CGRA4', 'todos veem a decisão do master');
+
+select app.como('m@x'); select public.admin_settings('{"monthly_fee":10,"market_close":"17:00"}'); select public.admin_settings('{"monthly_fee":10}');
+select app.eq((select string_agg(detail::text, '|') from public.audit where action = 'regras_alteradas'), '{"market_close": "17:00:00"}', 'registro mostra só a regra que mudou');
+select public.admin_settings('{"market_close":"17:55"}'); select app.como('a@x');
+
+-- Ibovespa
+select public.robot_ingest('{"ibov":[{"date":"2026-12-30","close":100000},{"date":"2027-01-04","close":101000},{"date":"2027-01-27","close":110000}]}');
+select app.eq((public.ranking('month','2027-01-01')->'bench'->>'ibov')::numeric(8,4), 0.1000::numeric(8,4), 'Ibovespa do mês parte do último fechamento de 2026');
+select app.eq((select (x->>'ibov')::numeric from jsonb_array_elements(public.portfolio(auth.uid())->'series') x where x->>'date' = '2027-01-04'), 101000::numeric, 'gráfico compara com o Ibovespa');
+
+-- cota da brapi: 1000 por mês, 3 pregões restantes (27, 28 e 29)
+insert into app.brapi_usage values ('2027-01-05', 991);
+select app.eq((select array_agg(public.robot_brapi_take(false)) from generate_series(1,4)), '{t,t,t,f}'::boolean[], 'cota da brapi é dividida pelos pregões');
+
+-- lembrete de taxa
+insert into app.push_subs select 'https://fcm.googleapis.com/caio', id, 'k', 'a', app.now() from auth.users where email = 'c@x';
+delete from public.payments where user_id = (select id from auth.users where email = 'c@x');
+select public.robot_ingest('{}'); select public.robot_ingest('{}');
+select app.eq((select string_agg(body, '|') from app.notices where key like 'taxa-%'), 'Falta 1 mês, R$ 10,00. Sem isso você não concorre aos prêmios.', 'lembrete de taxa sai uma vez, só para quem deve');
+insert into public.payments(user_id, month, amount) select id, '2027-01-01', 10 from auth.users where email = 'c@x';
+
+-- cópia e restauração
+select app.eq((select count(*) from app.backups) > 0, true, 'cópia diária automática');
+create temp table copia as select app.dump() d;
+create temp table antes as select app.dump() - 'criado_em' - 'audit' d;
+delete from public.ledger; delete from public.trades; update public.profiles set name = 'Xxx' where name = 'Bia';
+select app.restore(d) from copia;
+select app.eq(app.dump() - 'criado_em' - 'audit' = (select d from antes), true, 'restauração devolve tudo igual');
+select app.como('b@x');
+select app.fails('select public.admin_backup()', '%master%', 'só o master baixa a cópia');
+
 -- fechamento de janeiro
 select app.como('m@x');
 select app.fails($$select public.admin_close('month','2027-01-01')$$, '%ainda não terminou%', 'não fecha mês em curso');
@@ -125,6 +177,7 @@ select public.ranking('month','2027-01-01');
 select public.admin_close('month','2027-01-01');
 select app.eq((select string_agg(name||':'||prize, ' ' order by position) from public.results join public.profiles p on p.id=user_id where kind='month'),
   'Ana:15.00 Bia:7.50 Caio:3.00', 'prêmios 50/25/10 sobre R$ 30');
+select app.eq((select title || ': ' || body from app.notices n join auth.users u on u.id = n.user_id where key = 'month-2027-01-01' and u.email = 'a@x') like 'Janeiro fechado: Você ficou em 1º, com %Prêmio: R$ 15,00.', true, 'fechamento gera aviso');
 select app.eq(app.year_pool(), 4.50::numeric, '15% ficam para o ano');
 select app.fails($$select public.admin_set_payment((select id from public.profiles where name='Ana'),'2027-01-01',false)$$, '%já fechado%', 'não desfaz pagamento que contou no prêmio');
 
@@ -149,4 +202,7 @@ update public.settings set prize_requires_payment = false;
 select app.eq((select sum(prize) from app.standings('month','2027-02-01',100)), 85::numeric, 'prêmios do mês somam 85%');
 delete from public.ledger; delete from public.trades; insert into public.ledger(user_id,date,kind,amount) select id,'2027-01-01','aporte',100000 from public.profiles where name in ('Ana','Bia','Caio');
 select app.eq((select string_agg(prize::text,' ' order by name) from app.standings('month','2027-02-01',100) where name<>'Davi'), '28.33 28.33 28.33', 'empate divide os prêmios');
+select app.restart('2027-02-02');
+select app.eq((select string_agg(distinct (public.portfolio(id)->>'equity')::numeric::text, ',') from public.profiles where status = 'approved'), '100000.000000', 'reinício devolve 100 mil a todos');
+select app.eq((select count(*) from public.trades) + (select count(*) from public.payments), 0::bigint, 'reinício limpa operações e taxas');
 \echo TODOS OS TESTES PASSARAM

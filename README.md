@@ -7,7 +7,9 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 **Situação em 22/12/2026:**
 
 - [x] Banco, funções e robô instalados no projeto `aker` do Supabase (São Paulo, plano grátis)
-- [x] Cotações da B3 e CDI testados com dados reais
+- [x] Cotações da B3, CDI e Ibovespa testados com dados reais
+- [ ] Cadastrar o token da brapi, a segunda fonte de cotações
+- [ ] Testar os avisos num celular de verdade
 - [ ] Desligar a confirmação de e-mail no Supabase
 - [ ] Ativar o GitHub Pages e levar o código para a `main`
 - [ ] Cadastrar e promover o usuário master
@@ -19,9 +21,10 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 | Período | 01/01/2027 a 31/12/2027. O primeiro pregão é 04/01/2027 |
 | Capital | R$ 100.000,00 fictícios para cada um, inclusive quem entra depois |
 | Ativos | Só ações da B3 e units. FIIs, ETFs e BDRs não entram |
+| Volume mínimo | Ação fora da lista inicial só pode ser comprada se negociar R$ 5 milhões por dia (mediana do último mês). O master pode mudar o valor ou liberar uma ação |
 | Caixa | Rende o CDI diário divulgado pelo Banco Central |
 | Horário | Ordens só durante o pregão |
-| Visibilidade | Todos veem todas as carteiras e operações, sem poder alterar |
+| Visibilidade | Todos veem as carteiras, as operações e as decisões do master, sem poder alterar |
 | Entrada | A pessoa se cadastra e o master libera. Quem entra depois paga também os meses anteriores |
 | Taxa | R$ 10,00 por mês |
 | Prêmio do mês | 50%, 25% e 10% do arrecadado, pela rentabilidade só daquele mês. 15% ficam para o ano |
@@ -58,7 +61,43 @@ Exemplo: às 14:00 a tela mostra R$ 10, mas a ação já está em R$ 11 na bolsa
 - **App:** React e Vite, publicado no GitHub Pages.
 - **Banco, login e regras:** Supabase. As tabelas são fechadas, e o app só chama funções que conferem quem está pedindo.
 - **Robô:** a cada 5 minutos, das 8h às 20h59, busca cotações, proventos, desdobramentos e CDI, e executa as ordens.
-- **Fontes:** Yahoo Finance (não oficial, pode falhar), brapi como reserva opcional e Banco Central para o CDI.
+- **Fontes:** Yahoo Finance e brapi para cotações, Yahoo para o Ibovespa (brapi de reserva) e Banco Central para o CDI.
+- **Comparação:** o gráfico da carteira e o ranking mostram CDI e Ibovespa no mesmo período.
+- **Avisos no celular:** ordem executada ou não executada, mês fechado, taxa pendente (dias 5 e 25) e, para o master, novo cadastro. Cada pessoa liga em **Mais**. Chegam em até 5 minutos, das 8h às 20h59. No iPhone, o app precisa estar instalado na tela de início.
+
+## Cotações: Yahoo e brapi
+
+Quem consulta as fontes é sempre o servidor. O navegador nunca chama o Yahoo, porque isso é bloqueado e depende de intermediários instáveis.
+
+O master escolhe a fonte principal em **Ajustes**. Se ela falhar para alguma ação, a outra entra sozinha. O padrão é Yahoo, por informar o preço de cada minuto e não ter cota.
+
+Cuidados com a brapi:
+
+- **Horário adiantado.** Em 21 e 22/12/2026, a brapi mostrou o pregão das 10:03 como 10:19: o preço é atrasado, mas vem com hora de agora. Usado direto, isso permitiria comprar pelo preço antigo. O robô desconta 30 minutos (`BRAPI_DELAY_MIN` em `fontes.js`). **Não reduza sem medir de novo.**
+- **Cota.** O plano grátis tem um limite mensal, e as páginas da própria brapi divergem entre 1.000 e 15.000. O robô divide a cota pelos pregões que faltam no mês e atende primeiro as ordens abertas. Ajuste o número em **Ajustes** conforme o seu painel.
+- **Fim do pregão.** Só com a brapi, uma ordem enviada nos últimos minutos pode expirar, por causa do desconto.
+- **Desdobramentos** vêm só do Yahoo. Se ele falhar, lance em **Proventos**.
+
+## Cópia de segurança
+
+- O robô guarda uma cópia por dia no próprio banco e mantém as 30 últimas. Ela protege contra erro nos dados, mas não contra a perda do projeto.
+- Por isso, baixe uma cópia por semana em **Registro > Baixar cópia**. O arquivo tem e-mails: não coloque no GitHub.
+
+Para voltar à cópia automática mais recente, no SQL Editor (o estado atual é guardado antes):
+
+```sql
+select app.restore((select data from app.backups order by id desc limit 1));
+```
+
+As contas de login não fazem parte da restauração.
+
+## Depois do ensaio
+
+Zera operações, taxas e resultados, e mantém pessoas, regras e ações. Guarda uma cópia antes:
+
+```sql
+select app.restart('2027-01-01');
+```
 
 ```
 src/                     telas do app
@@ -74,7 +113,7 @@ supabase/tests/          testes das regras
 O projeto já está instalado e o robô, ligado. Falta um ajuste manual:
 
 1. Em **Authentication > Sign In / Providers > Email**, desligue **Confirm email**. Quem libera a entrada é o master, e o envio de e-mails do plano grátis é muito limitado.
-2. Opcional: cadastre o segredo `BRAPI_TOKEN` em Edge Functions para ter uma fonte reserva de cotações.
+2. Crie uma chave em [brapi.dev](https://brapi.dev/dashboard) e cadastre como segredo `BRAPI_TOKEN` em **Edge Functions > Secrets**. Nunca coloque a chave no código.
 
 Para refazer a instalação em outro projeto:
 
@@ -120,9 +159,9 @@ Para administrar sem competir, use `app.promote_master('seu-email@exemplo.com', 
 - **Pessoas:** liberar, bloquear e definir senha provisória.
 - **Taxas:** marcar quem pagou e fechar o mês. O fechamento só libera depois que sai o CDI do último dia, e é definitivo.
 - **Proventos:** conferir o que o robô lançou, corrigir ou desfazer.
-- **Ajustes:** taxa, horário do pregão, dias sem pregão, ações liberadas e correção de caixa.
+- **Ajustes:** taxa, horário do pregão, dias sem pregão, ações liberadas, fonte de cotações e correção de caixa.
 - **Operações:** anular uma operação, com motivo.
-- **Registro:** toda ação do master fica gravada.
+- **Registro:** toda ação do master fica gravada. As que mudam o jogo aparecem para todos em **Mais**. Também é onde se baixa a cópia de segurança.
 
 **Atenção em março:** a B3 costuma encurtar o pregão quando começa o horário de verão dos Estados Unidos (14/03/2027). Confira o comunicado da B3 e altere o fim do pregão em Ajustes. O calendário de 2027 já está carregado, a partir de reportagens sobre o ofício da B3.
 
@@ -140,6 +179,6 @@ npm test
 npm run dev
 ```
 
-`A API do Supabase recusa `UPDATE` e `DELETE` sem `WHERE`, e um teste confere isso.
+A API do Supabase recusa `UPDATE` e `DELETE` sem `WHERE`, e um teste confere isso.
 
 `npm test` precisa do PostgreSQL 16 instalado. Ele cria um banco descartável e confere as regras, incluindo a proteção contra antecipação, os prêmios e as permissões.

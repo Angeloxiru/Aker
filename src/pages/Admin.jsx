@@ -5,6 +5,14 @@ import { Segments, State, useAction } from '../components/ui'
 
 const TABS = [['people', 'Pessoas'], ['money', 'Taxas'], ['events', 'Proventos'], ['rules', 'Ajustes'], ['log', 'Registro']]
 
+// Baixa todos os dados do torneio num arquivo. Contém e-mails: guarde em lugar seguro.
+async function download(today) {
+  const blob = new Blob([JSON.stringify(await rpc('admin_backup'))], { type: 'application/json' })
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `aker-${today}.json` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+}
+
 export default function Admin({ boot, onChange }) {
   const s = boot.settings
   const [tab, setTab] = useState('people')
@@ -59,11 +67,14 @@ export default function Admin({ boot, onChange }) {
         {tab === 'rules' && <>
           <h2>Regras</h2>
           <form key={JSON.stringify(s)} onSubmit={(e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target))
-            act('admin_settings', { p: { monthly_fee: num(f.fee), market_open: f.open, market_close: f.close, order_delay_minutes: num(f.delay), prize_requires_payment: f.req === 'on' } }, 'Regras salvas.') }}>
+            act('admin_settings', { p: { monthly_fee: num(f.fee), market_open: f.open, market_close: f.close, order_delay_minutes: num(f.delay), min_turnover: num(f.turnover), quote_source: f.source, brapi_monthly: num(f.brapi), prize_requires_payment: f.req === 'on' } }, 'Regras salvas.') }}>
             <label>Taxa mensal<input name="fee" inputMode="decimal" required defaultValue={String(s.monthly_fee).replace('.', ',')} /></label>
             <label>Abertura do pregão<input name="open" type="time" required defaultValue={s.market_open.slice(0, 5)} /></label>
             <label>Fim do pregão<input name="close" type="time" required defaultValue={s.market_close.slice(0, 5)} /><small>Muda com o horário de verão dos Estados Unidos.</small></label>
             <label>Espera mínima da ordem, em minutos<input name="delay" type="number" min="0" max="120" required defaultValue={s.order_delay_minutes} /></label>
+            <label>Volume mínimo por dia<input name="turnover" inputMode="decimal" required defaultValue={String(s.min_turnover).replace('.', ',')} /><small>Em reais. Vale para comprar ações fora da lista liberada.</small></label>
+            <label>Fonte principal de cotações<select name="source" defaultValue={s.quote_source}><option value="yahoo">Yahoo</option><option value="brapi">brapi</option></select><small>A outra entra sozinha se a principal falhar. A brapi exige token.</small></label>
+            <label>Consultas da brapi por mês<input name="brapi" type="number" min="0" required defaultValue={s.brapi_monthly} /><small>Usadas neste mês: {d.robot.brapi_month}. Copie o limite do seu plano.</small></label>
             <label className="check"><span>Só quem pagou a taxa recebe prêmio</span><input name="req" type="checkbox" defaultChecked={s.prize_requires_payment} /></label>
             <button className="primary" disabled={busy}>Salvar regras</button></form>
           <h2>Dias sem pregão</h2>
@@ -84,6 +95,10 @@ export default function Admin({ boot, onChange }) {
         </>}
 
         {tab === 'log' && <>
+          <h2>Cópia de segurança</h2>
+          <p className="muted small">{d.robot.backup_at ? `Última cópia automática: ${stamp(d.robot.backup_at)}.` : 'A primeira cópia automática ainda não foi feita.'} Ela fica no próprio banco. Baixe uma por semana para guardar fora. {d.robot.backup_downloaded_at ? `Última baixada: ${stamp(d.robot.backup_downloaded_at)}.` : 'Nenhuma baixada ainda.'}</p>
+          <button className="primary" disabled={busy} onClick={() => run(async () => { await download(boot.today); await q.reload() }, 'Cópia baixada. O arquivo tem e-mails: guarde em lugar seguro.')}>Baixar cópia</button>
+          <h2>Registro</h2>
           <p className="muted small">Robô: {d.robot.last_run_at ? `última execução ${stamp(d.robot.last_run_at)}` : 'ainda não executou'}. {d.robot.note && `Avisos: ${d.robot.note}`} {d.last_cdi && `CDI até ${day(d.last_cdi)}.`}</p>
           <ul className="rows">{d.audit.map((a) => <li key={a.id}><div><span>{a.action.replaceAll('_', ' ')}<small>{a.detail && Object.values(a.detail).join(', ')}</small></span>
             <span className="end"><small>{stamp(a.at)}</small></span></div></li>)}</ul></>}

@@ -44,6 +44,7 @@ export default function Order({ boot }) {
 
   const a = list.data.find((x) => x.ticker === ticker)
   if (!a?.price) return <p className="muted pad">Sem cotação para {ticker}. <button className="link" onClick={() => go('/ordem')}>Escolher outra</button></p>
+  const blocked = a.blocked && side === 'buy'
   const have = mine.data?.positions.find((x) => x.ticker === ticker)?.qty ?? 0
   const n = num(qty), px = kind === 'limit' ? num(limit) : a.price
   const total = n > 0 && px > 0 ? n * px : 0
@@ -67,7 +68,8 @@ export default function Order({ boot }) {
           <small>{side === 'buy' ? `Caixa: ${mine.data ? brl(mine.data.cash) : '…'}` : `Você tem ${int(have)}`}</small></label>
         {kind === 'limit' && <label>{side === 'buy' ? 'Pagar no máximo' : 'Receber no mínimo'}<input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="0,00" /></label>}
         <p className="total"><span>Total estimado</span><b>{brl(total)}</b></p>
-        <button className="primary" disabled={busy || !boot.market.open}>{!boot.market.open ? 'Pregão fechado' : side === 'buy' ? 'Enviar compra' : 'Enviar venda'}</button>
+        {blocked && <p className="notice">{ticker} negocia menos de {brl(boot.settings.min_turnover)} por dia e não está liberada para compra.</p>}
+        <button className="primary" disabled={busy || blocked || !boot.market.open}>{!boot.market.open ? 'Pregão fechado' : side === 'buy' ? 'Enviar compra' : 'Enviar venda'}</button>
         <p className="muted small">{kind === 'market'
           ? `A ordem espera ${boot.settings.order_delay_minutes} minutos ou um pouco mais e sai pelo primeiro preço que a bolsa formar depois do envio, não pelo preço acima. Não pode ser cancelada.`
           : `Vale até executar ou ser cancelada. Só considera preços formados depois do envio, com espera mínima de ${boot.settings.order_delay_minutes} minutos.`}</p>

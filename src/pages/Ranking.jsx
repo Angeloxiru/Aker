@@ -23,6 +23,8 @@ export default function Ranking({ boot }) {
       {!r ? <State q={q} /> : <>
         <p className="total"><span>{kind === 'month' ? 'Arrecadado no mês' : 'Acumulado para o ano'}</span><b>{brl(r.pool)}</b></p>
         <p className="muted small">{split.map((v, i) => `${i + 1}º leva ${v}%`).join(', ')}. {r.closed ? 'Resultado final.' : 'Parcial, muda com as cotações.'}</p>
+        {r.rows.length > 0 && (r.bench.ibov != null || r.bench.cdi != null) && <p className="bench">
+          <span>No período</span>{r.bench.ibov != null && <span>Ibovespa <Ret v={r.bench.ibov} /></span>}{r.bench.cdi != null && <span>CDI <Ret v={r.bench.cdi} /></span>}</p>}
         {r.rows.length ? <ol className="rows rank">{r.rows.map((x) => <li key={x.user_id} className={x.user_id === boot.me.id ? 'me' : ''}><Link to={`/p/${x.user_id}`}>
           <i>{x.position}</i><span><b>{x.name}</b><small>{brl(x.equity_end)}{!x.eligible && ', sem taxa paga'}</small></span>
           <span className="end"><Ret v={x.ret} /><small>{x.prize > 0 && `Prêmio ${brl(x.prize)}`}</small></span></Link></li>)}</ol>

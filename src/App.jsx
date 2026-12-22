@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { configured, rpc, supabase } from './lib/api'
+import { syncPush } from './lib/push'
 import { applyUpdate, ensureLatestVersion } from './lib/updates'
 import { Mark, Toaster } from './components/ui'
 import InstallPrompt from './components/InstallPrompt'
@@ -50,6 +51,9 @@ export default function App() {
     const id = setInterval(() => document.visibilityState === 'visible' && reload(), 60000)
     return () => clearInterval(id)
   }, [reload])
+
+  const approved = boot?.me.status === 'approved'
+  useEffect(() => { if (approved) syncPush().catch(() => {}) }, [approved, uid])
 
   let page
   if (!configured) page = <Center title="Quase lá">O app ainda não foi ligado ao banco de dados. Siga o passo a passo do README.</Center>

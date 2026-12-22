@@ -1,6 +1,6 @@
 // Busca a cotação de um ativo para exibir na tela. Não executa ordens.
-import { caller, cors, json, serviceClient } from '../_shared/http.js'
-import { fetchQuote, TICKER } from '../_shared/fontes.js'
+import { brapiContext, caller, cors, json, serviceClient } from '../_shared/http.js'
+import { fetchQuotes, fetchTurnover, TICKER } from '../_shared/fontes.js'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -13,11 +13,11 @@ Deno.serve(async (req) => {
   const db = serviceClient()
   const { data: asset } = await db.rpc('robot_asset', { p_ticker: ticker })
   // Final 11 também é FII e ETF: só passa o que está na lista de units.
-  if (asset ? !asset.active : ticker.endsWith('11')) return json({ error: `${ticker} não está liberado no torneio.` }, 400)
-  if (asset?.fresh) return json({ ok: true })
-  let q
-  try { q = await fetchQuote(ticker, Deno.env.get('BRAPI_TOKEN')) }
-  catch { return json({ error: `Não encontrei cotação para ${ticker}.` }, 404) }
+  if (!asset || !asset.active || (!asset.known && ticker.endsWith('11'))) return json({ error: `${ticker} não está liberado no torneio.` }, 400)
+  if (asset.fresh) return json({ ok: true })
+  const { ok: [q] } = await fetchQuotes([ticker], asset.source, brapiContext(db, true))
+  if (!q) return json({ error: `Não encontrei cotação para ${ticker}.` }, 404)
+  if (!asset.vetted) q.turnover = await fetchTurnover(ticker).catch(() => null)
   const { error } = await db.rpc('robot_lookup', { p_quote: q })
   return error ? json({ error: error.message }, 500) : json({ ok: true })
 })

@@ -11,6 +11,12 @@ export const json = (body, status = 200) =>
 export const serviceClient = () =>
   createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } })
 
+// Token e controle da cota mensal da brapi. "lookup" = consulta de tela, que tem fatia menor da cota.
+export const brapiContext = (db, lookup) => ({
+  token: Deno.env.get('BRAPI_TOKEN'),
+  take: async () => (await db.rpc('robot_brapi_take', { p_lookup: lookup })).data === true
+})
+
 // Lê os dados de quem chamou com o próprio token da pessoa.
 export async function caller(req) {
   const c = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_ANON_KEY'), {

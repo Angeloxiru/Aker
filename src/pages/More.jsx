@@ -1,8 +1,47 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../lib/api'
-import { brl, day } from '../lib/format'
-import { useAction } from '../components/ui'
+import { supabase, useRpc } from '../lib/api'
+import { brl, day, stamp } from '../lib/format'
+import { State, useAction } from '../components/ui'
+import { disablePush, enablePush, pushState } from '../lib/push'
 import { APP_VERSION } from '../lib/updates'
+
+const PUSH_TEXT = {
+  on: 'Ligados neste aparelho.',
+  off: 'Receba quando uma ordem executar, quando o mês fechar e quando houver taxa pendente.',
+  denied: 'Os avisos estão bloqueados. Libere as notificações do Aker nas configurações do celular ou do navegador.',
+  ios: 'No iPhone, primeiro instale o app: no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra por lá e volte aqui.',
+  none: 'Este navegador não oferece avisos. Instale o app pelo Chrome ou pelo Safari.'
+}
+function Notifications({ boot }) {
+  const [state, setState] = useState(null)
+  const [busy, run] = useAction()
+  const refresh = () => pushState().then(setState)
+  useEffect(() => { refresh() }, [])
+  const flip = () => run(async () => { try { await (state === 'on' ? disablePush() : enablePush(boot.push_key)) } finally { await refresh() } },
+    state === 'on' ? 'Avisos desligados.' : 'Avisos ligados. O primeiro chega em até 5 minutos, entre 8h e 21h.')
+  return (
+    <section><h1>Avisos no celular</h1>
+      <p>{PUSH_TEXT[state]}</p>
+      {(state === 'on' || state === 'off') && <button className={state === 'on' ? 'link' : 'primary'} disabled={busy} onClick={flip}>{state === 'on' ? 'Desligar avisos' : 'Ligar avisos'}</button>}</section>
+  )
+}
+
+const ACTIONS = { ajuste_caixa: 'Ajuste de caixa', operacao_anulada: 'Operação anulada', evento_lancado: 'Provento lançado', evento_desfeito: 'Provento desfeito', regras_alteradas: 'Regras alteradas',
+  ativo_alterado: 'Ação liberada ou suspensa', feriado_salvo: 'Dia sem pregão incluído', feriado_removido: 'Dia sem pregão removido', mes_fechado: 'Mês fechado', ano_fechado: 'Ano fechado',
+  torneio_reiniciado: 'Torneio reiniciado', copia_restaurada: 'Cópia restaurada' }
+const FIELDS = { monthly_fee: 'taxa mensal', market_open: 'abertura', market_close: 'fechamento', order_delay_minutes: 'espera da ordem', min_turnover: 'volume mínimo',
+  quote_source: 'fonte de cotações', brapi_monthly: 'cota da brapi', prize_requires_payment: 'prêmio exige taxa', data_ex: 'data ex', periodo: 'período', copia_de: 'cópia de', operacao: 'operação', inicio: 'início', ativo: 'ação', mes: 'mês' }
+const plain = (v) => (v === true ? 'sim' : v === false ? 'não' : String(v))
+function Decisions() {
+  const q = useRpc('audit_log')
+  return (
+    <section><h1>Decisões do master</h1>
+      <p className="muted small">Tudo que o master muda no jogo aparece aqui para todos.</p>
+      {q.data?.length ? <ul className="rows">{q.data.map((a) => <li key={a.id}><div><span>{ACTIONS[a.action]}<small>{a.detail && Object.entries(a.detail).map(([k, v]) => `${FIELDS[k] ?? k}: ${plain(v)}`).join(', ')}</small></span>
+        <span className="end"><small>{stamp(a.at)}</small></span></div></li>)}</ul> : <State q={q} empty="Nenhuma até agora." />}</section>
+  )
+}
 
 export default function More({ boot }) {
   const { settings: s, market: m, me } = boot
@@ -20,12 +59,13 @@ export default function More({ boot }) {
   return (
     <>
       {me.is_master && <section><h1>Organização</h1><Link className="primary" to="/master">Abrir painel do master</Link></section>}
+      <Notifications boot={boot} />
       <section className="prose">
         <h1>Regras</h1>
         <h2>O torneio</h2>
         <p>De {day(s.start_date)} a {day(s.end_date)}. Cada participante começa com {brl(s.initial_capital)} fictícios, mesmo quem entra depois. O dinheiro parado rende CDI.</p>
         <h2>O que dá para operar</h2>
-        <p>Só ações da B3, incluindo units. Lote de uma ação, sem corretagem. Ordens das {m.opens_at} às {m.closes_at}, em dias de pregão.</p>
+        <p>Só ações da B3, incluindo units. Lote de uma ação, sem corretagem. Ordens das {m.opens_at} às {m.closes_at}, em dias de pregão. Ações fora da lista inicial precisam negociar pelo menos {brl(s.min_turnover)} por dia para serem compradas.</p>
         <h2>Ninguém compra o passado</h2>
         <p>As cotações do app chegam com atraso. Por isso a ordem nunca usa o preço da tela: ela sai pelo primeiro preço que a bolsa formar depois do envio. Se a ação já subiu na bolsa, você compra pelo preço que já subiu.</p>
         <p>Ordem a mercado não pode ser cancelada. Ordem com limite pode, mas o cancelamento não desfaz um preço que já tinha sido atingido.</p>
@@ -36,8 +76,9 @@ export default function More({ boot }) {
         <p>Quem entra no meio do ano paga também os meses anteriores, desde o início. Sem isso, não concorre a prêmio. O valor de meses já fechados vai para o acumulado do ano.</p>
         <p>Em caso de empate, os prêmios das posições empatadas são somados e divididos.</p>
         <h2>Transparência</h2>
-        <p>Todos podem ver as carteiras e as operações de todos.</p>
+        <p>Todos podem ver as carteiras, as operações de todos e as decisões do master.</p>
       </section>
+      <Decisions />
       <section className="prose">
         <h1>A lenda</h1>
         <p>Aker é um dos deuses mais antigos do Egito: dois leões de costas um para o outro, guardando os dois horizontes. Em alguns textos eles se chamam Ontem e Amanhã. O sol passa entre eles toda noite, atravessa a escuridão e renasce de manhã.</p>
@@ -45,7 +86,7 @@ export default function More({ boot }) {
       <section><h1>Minha conta</h1>
         <form onSubmit={change}><label>Nova senha<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
           <button className="primary" disabled={busy}>Trocar senha</button></form>
-        <button className="link" onClick={() => supabase.auth.signOut()}>Sair</button>
+        <button className="link" onClick={async () => { await disablePush().catch(() => {}); supabase.auth.signOut() }}>Sair</button>
         <p className="muted small">Versão {APP_VERSION}</p></section>
     </>
   )

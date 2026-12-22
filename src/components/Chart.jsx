@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { brl, day, dayShort } from '../lib/format'
 
-const LINES = [['equity', 'Carteira', 'var(--sun)'], ['cdi', 'CDI', 'var(--sky)']]
+const ALL = [['equity', 'Carteira', 'var(--sun)'], ['cdi', 'CDI', 'var(--sky)'], ['ibov', 'Ibovespa', 'var(--ibov)']]
 const H = 190, TOP = 12, BOTTOM = 24, LEFT = 54
 
 export default function Chart({ data }) {
@@ -13,7 +13,8 @@ export default function Chart({ data }) {
     ro.observe(box.current)
     return () => ro.disconnect()
   }, [])
-  const all = data.flatMap((d) => [d.equity, d.cdi])
+  const LINES = ALL.filter(([k]) => data.every((d) => d[k] != null))
+  const all = data.flatMap((d) => LINES.map(([k]) => d[k]))
   const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo || hi * 0.01) * 0.12
   const min = lo - pad, max = hi + pad
   const x = (k) => LEFT + (k / (data.length - 1)) * (w - LEFT - 5)
@@ -30,7 +31,7 @@ export default function Chart({ data }) {
   return (
     <figure className="chart">
       <figcaption>{LINES.map(([k, t, c]) => <span key={k}><i style={{ background: c }} />{t}</span>)}</figcaption>
-      <div ref={box} className="plot" tabIndex={0} role="img" aria-label="Evolução da carteira comparada ao CDI. Use as setas para ver cada dia."
+      <div ref={box} className="plot" tabIndex={0} role="img" aria-label="Evolução da carteira comparada ao CDI e ao Ibovespa. Use as setas para ver cada dia."
         onPointerMove={move} onPointerDown={move} onPointerLeave={() => setI(null)} onKeyDown={key} onBlur={() => setI(null)}>
         <svg width={w} height={H}>
           {[hi, (hi + lo) / 2, lo].map((v, k) => <g key={k}><line className="grid" x1={LEFT} x2={w} y1={y(v)} y2={y(v)} />
@@ -44,8 +45,8 @@ export default function Chart({ data }) {
         {d && <div className="tip" style={x(i) > w / 2 ? { right: w - x(i) + 10 } : { left: x(i) + 10 }}>
           <small>{day(d.date)}</small>{LINES.map(([k, t, c]) => <p key={k}><i style={{ background: c }} /><b>{brl(d[k])}</b> {t}</p>)}</div>}
       </div>
-      <details><summary>Ver em tabela</summary><div className="scroll"><table><thead><tr><th>Data</th><th>Carteira</th><th>CDI</th></tr></thead>
-        <tbody>{[...data].reverse().map((p) => <tr key={p.date}><td>{day(p.date)}</td><td>{brl(p.equity)}</td><td>{brl(p.cdi)}</td></tr>)}</tbody></table></div></details>
+      <details><summary>Ver em tabela</summary><div className="scroll"><table><thead><tr><th>Data</th>{LINES.map(([k, t]) => <th key={k}>{t}</th>)}</tr></thead>
+        <tbody>{[...data].reverse().map((p) => <tr key={p.date}><td>{day(p.date)}</td>{LINES.map(([k]) => <td key={k}>{brl(p[k])}</td>)}</tr>)}</tbody></table></div></details>
     </figure>
   )
 }
