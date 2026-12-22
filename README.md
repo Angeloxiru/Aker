@@ -16,6 +16,7 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 - [x] Desligar a confirmação de e-mail no Supabase
 - [x] Ativar o GitHub Pages e levar o código para a `main`
 - [x] Cadastrar e promover o usuário master
+- [ ] Zerar o ensaio em 31/12/2026
 
 ## Regras
 
@@ -110,9 +111,11 @@ select app.restore((select data from app.backups order by id desc limit 1));
 
 As contas de login não fazem parte da restauração.
 
-## Depois do ensaio
+## Ensaio e recomeço
 
-Zera operações, taxas e resultados, e mantém pessoas, regras e ações. Guarda uma cópia antes:
+De 22/12/2026 a 31/12/2026 o torneio roda como **ensaio**, com cotações reais. Em 31/12 tudo é zerado e o torneio de verdade começa em 01/01/2027.
+
+O comando abaixo zera operações, taxas e resultados, mantém pessoas, perfis, regras e ações, e ajusta o fim para 31/12 do ano de início. Guarda uma cópia antes:
 
 ```sql
 select app.restart('2027-01-01');
@@ -208,7 +211,7 @@ npm run versao correcao
 
 3. Leve para a `main`. O GitHub publica o app e cria a marca `vX.Y.Z` com as notas. Se o número já tiver sido publicado com outro código, a publicação é barrada.
 
-O app instalado se atualiza sozinho quando é aberto, sem perder os avisos ligados.
+O número da versão aparece no topo do app. O app se atualiza sozinho ao abrir, ao voltar para ele, ao trocar de tela e a cada minuto enquanto está aberto, sem perder os avisos ligados. Se a pessoa estiver preenchendo algo, ele espera ela sair da tela.
 
 ## Desenvolvimento
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { rpc } from '../lib/api'
+import { APP_VERSION } from '../lib/updates'
 import { HowItWorks, opensOn, Story } from '../components/Legend'
 
 // Mostrado enquanto as regras reais não chegam do banco.
@@ -19,7 +20,7 @@ export default function Welcome() {
       </Story>
       <HowItWorks rules={rules} />
       <section className="legend last"><h2>O horizonte está aberto</h2><p>{opensOn(rules)}. Faça seu cadastro e o organizador libera a sua entrada.</p>
-        <div className="cta"><Link className="primary" to="/cadastro">Quero participar</Link><Link className="link" to="/entrar">Já tenho cadastro</Link></div></section>
+        <div className="cta"><Link className="primary" to="/cadastro">Quero participar</Link><Link className="link" to="/entrar">Já tenho cadastro</Link></div><p className="version">Versão {APP_VERSION}</p></section>
     </main>
   )
 }

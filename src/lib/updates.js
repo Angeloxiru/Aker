@@ -44,20 +44,49 @@ export async function applyUpdate({ force = true } = {}) {
   }
 }
 
-// Na entrada: se houver versão nova, atualiza automaticamente uma vez.
-// Se após recarregar ainda divergir (ex.: cache de CDN atrasado), evita loop
-// e chama onManual() para oferecer o update por botão.
+// Atualiza sozinho sempre que houver versão nova. Se a troca não pegar (ex.: cache
+// atrasado do site), tenta de novo a cada 5 minutos e oferece o botão, sem entrar em loop.
+const RETRY = 5 * 60000
+let busy = false, typing = false, check = () => {}
 export async function ensureLatestVersion(onManual) {
-  const newer = await getPublishedVersionIfNewer()
-  if (!newer) {
-    sessionStorage.removeItem(RELOAD_FLAG)
-    return
+  if (busy || document.visibilityState !== 'visible') return
+  busy = true
+  try {
+    const newer = await getPublishedVersionIfNewer()
+    if (!newer) return
+    const [tried, at] = (sessionStorage.getItem(RELOAD_FLAG) || '').split('|')
+    if (tried === newer && Date.now() - at < RETRY) return onManual?.(newer)
+    if (typing) return // espera a pessoa salvar ou sair da tela, para não apagar o que ela escreveu
+    sessionStorage.setItem(RELOAD_FLAG, `${newer}|${Date.now()}`)
+    await applyUpdate({ force: tried === newer })
+  } finally { busy = false }
+}
+
+// Verifica ao abrir, ao voltar para o app, ao recuperar a conexão, ao trocar de tela e a cada minuto.
+export function watchUpdates(onManual) {
+  check = () => ensureLatestVersion(onManual)
+  const onInput = () => { typing = true }
+  check()
+  const id = setInterval(check, 60000)
+  document.addEventListener('visibilitychange', check)
+  document.addEventListener('input', onInput)
+  addEventListener('online', check)
+  return () => {
+    clearInterval(id)
+    document.removeEventListener('visibilitychange', check)
+    document.removeEventListener('input', onInput)
+    removeEventListener('online', check)
   }
-  if (sessionStorage.getItem(RELOAD_FLAG) === newer) {
-    // já tentamos recarregar para esta versão; não entrar em loop
-    onManual?.(newer)
-    return
-  }
-  sessionStorage.setItem(RELOAD_FLAG, newer)
-  await applyUpdate({ force: false })
+}
+
+// Ao trocar de tela nada mais está sendo digitado: é a melhor hora de atualizar.
+export function routeChanged() { typing = false; check() }
+
+// Diz, uma única vez, que o app acabou de mudar de versão.
+export function justUpdated() {
+  try {
+    const last = localStorage.getItem('aker-version')
+    localStorage.setItem('aker-version', APP_VERSION)
+    return last && last !== APP_VERSION ? APP_VERSION : null
+  } catch { return null }
 }

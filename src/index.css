@@ -20,6 +20,7 @@ p { margin: 0 0 .75rem; } a { color: inherit; } small, .small { font-size: .8125
 .shell { max-width: 720px; margin: 0 auto; padding: 0 20px calc(88px + env(safe-area-inset-bottom)); }
 header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) 0 14px; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; } .brand b { font-size: 1.35rem; padding-top: 5px; }
+.version { color: var(--soft); font-size: .75rem; } .brand .version { margin-left: -6px; padding-top: 5px; } .last .version { margin-top: 32px; }
 .market { font-size: .8125rem; color: var(--soft); display: flex; align-items: center; gap: 8px; text-align: right; }
 .market i { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--soft); } .market i.on { background: var(--sun); border-color: var(--sun); }
 nav { position: fixed; z-index: 5; inset: auto 0 0; display: flex; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }

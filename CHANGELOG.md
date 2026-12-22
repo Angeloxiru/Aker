@@ -16,6 +16,14 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 ### Mudou
 
 - O app abre em Início. A carteira ganhou uma aba própria.
+- O número da versão aparece no topo do app e na página inicial.
+- O app se atualiza sozinho também quando fica aberto, em até um minuto, e avisa a versão nova. Não interrompe quem está digitando.
+- O botão Sair da conta fica no começo de Mais.
+
+### Corrigido
+
+- Antes do início, o app mostra a data de começo em vez de "Pregão fechado".
+- Faltavam os dias sem pregão de 24, 25 e 31/12/2026.
 
 ## [0.9.0] 22/12/2026
 

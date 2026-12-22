@@ -226,4 +226,11 @@ select app.eq((select string_agg(prize::text,' ' order by name) from app.standin
 select app.restart('2027-02-02');
 select app.eq((select string_agg(distinct (public.portfolio(id)->>'equity')::numeric::text, ',') from public.profiles where status = 'approved'), '100000.000000', 'reinício devolve 100 mil a todos');
 select app.eq((select count(*) from public.trades) + (select count(*) from public.payments), 0::bigint, 'reinício limpa operações e taxas');
+select app.eq((select count(*) from public.bios), 1::bigint, 'reinício mantém os perfis');
+select app.at('2026-12-22 13:40');
+select app.restart('2026-12-22');
+select app.eq((select end_date from public.settings), '2026-12-31'::date, 'ensaio termina no fim de 2026');
+select app.eq((select app.is_session('2026-12-23') and app.is_session('2026-12-30') and not app.is_session('2026-12-24') and not app.is_session('2026-12-31')), true, 'pregões do fim de 2026');
+select app.restart('2027-01-01');
+select app.eq((select end_date from public.settings), '2027-12-31'::date, 'torneio volta para 2027');
 \echo TODOS OS TESTES PASSARAM

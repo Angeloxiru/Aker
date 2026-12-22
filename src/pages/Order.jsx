@@ -69,7 +69,7 @@ export default function Order({ boot }) {
         {kind === 'limit' && <label>{side === 'buy' ? 'Pagar no máximo' : 'Receber no mínimo'}<input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="0,00" /></label>}
         <p className="total"><span>Total estimado</span><b>{brl(total)}</b></p>
         {blocked && <p className="notice">{ticker} negocia menos de {brl(boot.settings.min_turnover)} por dia e não está liberada para compra.</p>}
-        <button className="primary" disabled={busy || blocked || !boot.market.open}>{!boot.market.open ? 'Pregão fechado' : side === 'buy' ? 'Enviar compra' : 'Enviar venda'}</button>
+        <button className="primary" disabled={busy || blocked || !boot.market.open}>{boot.today < boot.settings.start_date ? 'O torneio ainda não começou' : !boot.market.open ? 'Pregão fechado' : side === 'buy' ? 'Enviar compra' : 'Enviar venda'}</button>
         <p className="muted small">{kind === 'market'
           ? `A ordem espera ${boot.settings.order_delay_minutes} minutos ou um pouco mais e sai pelo primeiro preço que a bolsa formar depois do envio, não pelo preço acima. Não pode ser cancelada.`
           : `Vale até executar ou ser cancelada. Só considera preços formados depois do envio, com espera mínima de ${boot.settings.order_delay_minutes} minutos.`}</p>

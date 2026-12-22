@@ -47,6 +47,7 @@ export default function More({ boot }) {
   const { settings: s, market: m, me } = boot
   const [busy, run] = useAction()
   const reserve = 100 - s.monthly_split.reduce((a, b) => a + b, 0)
+  const leave = async () => { await disablePush().catch(() => {}); supabase.auth.signOut() }
   const change = (e) => {
     e.preventDefault()
     const form = e.target
@@ -58,6 +59,8 @@ export default function More({ boot }) {
   }
   return (
     <>
+      <section><h1>{me.name}</h1>
+        <div className="cta row"><Link className="primary" to="/perfil">Editar perfil</Link><button className="primary" onClick={leave}>Sair da conta</button></div></section>
       {me.is_master && <section><h1>Organização</h1><Link className="primary" to="/master">Abrir painel do master</Link></section>}
       <Notifications boot={boot} />
       <section className="prose">
@@ -79,11 +82,9 @@ export default function More({ boot }) {
         <p>Todos podem ver as carteiras, as operações de todos e as decisões do master.</p>
       </section>
       <Decisions />
-      <section><h1>Minha conta</h1>
-        <Link className="primary" to="/perfil">Editar meu perfil</Link>
+      <section><h1>Senha</h1>
         <form onSubmit={change}><label>Nova senha<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
           <button className="primary" disabled={busy}>Trocar senha</button></form>
-        <button className="link" onClick={async () => { await disablePush().catch(() => {}); supabase.auth.signOut() }}>Sair</button>
         <p className="muted small">Versão {APP_VERSION} ({APP_BUILD})</p></section>
     </>
   )

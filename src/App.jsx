@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { configured, rpc, supabase } from './lib/api'
 import { syncPush } from './lib/push'
-import { applyUpdate, ensureLatestVersion } from './lib/updates'
-import { Mark, Toaster } from './components/ui'
+import { APP_VERSION, applyUpdate, justUpdated, routeChanged, watchUpdates } from './lib/updates'
+import { Mark, toast, Toaster } from './components/ui'
 import InstallPrompt from './components/InstallPrompt'
 import Auth, { Waiting } from './pages/Auth'
 import Welcome from './pages/Welcome'
@@ -12,14 +12,15 @@ import { EditProfile, Profile } from './pages/Profile'
 import Portfolio from './pages/Portfolio'
 import Order from './pages/Order'
 import Ranking from './pages/Ranking'
+import { day } from './lib/format'
 import Feed from './pages/Feed'
 import More from './pages/More'
 import Admin from './pages/Admin'
 
 const LINKS = [['/', 'Início'], ['/carteira', 'Carteira'], ['/ordem', 'Ordem'], ['/ranking', 'Ranking'], ['/operacoes', 'Operações'], ['/mais', 'Mais']]
 
-function MarketStatus({ market }) {
-  const text = market.open ? `Pregão aberto até ${market.closes_at}` : market.holiday && !market.session ? `Sem pregão: ${market.holiday}` : 'Pregão fechado'
+function MarketStatus({ market, start, today }) {
+  const text = today < start ? `Começa em ${day(start)}` : market.open ? `Pregão aberto até ${market.closes_at}` : market.holiday && !market.session ? `Sem pregão: ${market.holiday}` : 'Pregão fechado'
   return <span className="market"><i className={market.open ? 'on' : ''} />{text}</span>
 }
 
@@ -30,12 +31,11 @@ export default function App() {
   const [update, setUpdate] = useState(null)
   const { pathname } = useLocation()
 
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => { window.scrollTo(0, 0); routeChanged() }, [pathname])
   useEffect(() => {
-    const check = () => document.visibilityState === 'visible' && ensureLatestVersion(setUpdate)
-    check()
-    document.addEventListener('visibilitychange', check)
-    return () => document.removeEventListener('visibilitychange', check)
+    const v = justUpdated()
+    if (v) toast(`Aker atualizado para a versão ${v}.`)
+    return watchUpdates(setUpdate)
   }, [])
   useEffect(() => {
     if (!configured) return
@@ -73,8 +73,8 @@ export default function App() {
   else page = (
     <div className="shell">
       <header>
-        <NavLink to="/" className="brand" aria-label="Torneio Aker, início"><Mark width={58} /><b>Aker</b></NavLink>
-        <MarketStatus market={boot.market} />
+        <NavLink to="/" className="brand" aria-label="Torneio Aker, início"><Mark width={58} /><b>Aker</b><small className="version">v{APP_VERSION}</small></NavLink>
+        <MarketStatus market={boot.market} start={boot.settings.start_date} today={boot.today} />
       </header>
       <nav>{LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}</nav>
       <main>
