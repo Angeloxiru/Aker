@@ -110,6 +110,11 @@ select app.eq(has_function_privilege('authenticated','public.robot_ingest(jsonb)
 select app.eq(has_table_privilege('authenticated','public.orders','select,insert,update,delete'), false, 'participante sem acesso direto às tabelas');
 select app.eq(has_schema_privilege('authenticated','app','usage'), false, 'esquema interno fechado');
 
+-- a API do Supabase recusa UPDATE e DELETE sem WHERE
+select app.eq((select count(*) from pg_proc, regexp_split_to_table(prosrc, ';') st
+  where pronamespace in ('app'::regnamespace,'public'::regnamespace)
+    and proname <> 'at' and st ~* '\m(update|delete from) (public|app)\.' and st !~* '\mwhere\M'), 0::bigint, 'nenhum UPDATE ou DELETE sem WHERE');
+
 -- fechamento de janeiro
 select app.como('m@x');
 select app.fails($$select public.admin_close('month','2027-01-01')$$, '%ainda não terminou%', 'não fecha mês em curso');

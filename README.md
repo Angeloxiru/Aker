@@ -4,7 +4,13 @@
 
 App instalável (PWA) para um torneio de simulação de investimentos em ações da B3, entre amigos. Cada pessoa tem login próprio e um usuário master libera cadastros, controla taxas e cuida da manutenção.
 
-**Situação:** código pronto e testado localmente. Falta ligar ao projeto do Supabase (veja [Como colocar no ar](#como-colocar-no-ar)).
+**Situação em 22/12/2026:**
+
+- [x] Banco, funções e robô instalados no projeto `aker` do Supabase (São Paulo, plano grátis)
+- [x] Cotações da B3 e CDI testados com dados reais
+- [ ] Desligar a confirmação de e-mail no Supabase
+- [ ] Ativar o GitHub Pages e levar o código para a `main`
+- [ ] Cadastrar e promover o usuário master
 
 ## Regras
 
@@ -59,9 +65,12 @@ supabase/tests/          testes das regras
 
 ### 1. Supabase
 
-1. Crie uma conta e um projeto em [supabase.com](https://supabase.com), na região São Paulo.
-2. Em **Authentication**, desligue a confirmação de e-mail (a liberação já é feita pelo master).
-3. Instale o banco e as funções:
+O projeto já está instalado e o robô, ligado. Falta um ajuste manual:
+
+1. Em **Authentication > Sign In / Providers > Email**, desligue **Confirm email**. Quem libera a entrada é o master, e o envio de e-mails do plano grátis é muito limitado.
+2. Opcional: cadastre o segredo `BRAPI_TOKEN` em Edge Functions para ter uma fonte reserva de cotações.
+
+Para refazer a instalação em outro projeto:
 
 ```bash
 npx supabase login
@@ -79,19 +88,16 @@ npx supabase db push
 npx supabase functions deploy
 ```
 
-4. No **SQL Editor**, ligue o robô:
+Depois, no **SQL Editor**, ligue o robô e troque a URL e a chave em `src/supabaseConfig.js`:
 
 ```sql
 select app.setup_robot('https://SEU_PROJETO.supabase.co');
 ```
 
-5. Opcional: cadastre o segredo `BRAPI_TOKEN` em Edge Functions para ter a fonte reserva.
-
 ### 2. App
 
-1. Preencha a URL e a chave **publicável** em `src/supabaseConfig.js`. Nunca use a chave secreta.
-2. No GitHub, em **Settings > Pages**, escolha **GitHub Actions** como origem.
-3. Leve o código para a `main`. O deploy é automático.
+1. No GitHub, em **Settings > Pages**, escolha **GitHub Actions** como origem.
+2. Leve o código para a `main`. O deploy é automático.
 
 ### 3. Usuário master
 
@@ -127,5 +133,7 @@ npm test
 ```bash
 npm run dev
 ```
+
+`A API do Supabase recusa `UPDATE` e `DELETE` sem `WHERE`, e um teste confere isso.
 
 `npm test` precisa do PostgreSQL 16 instalado. Ele cria um banco descartável e confere as regras, incluindo a proteção contra antecipação, os prêmios e as permissões.

@@ -1,6 +1,6 @@
 -- Torneio Aker: tabelas.
 -- Nenhuma tabela é acessível direto pelo navegador: RLS ligada e sem políticas.
--- Todo acesso passa pelas funções do arquivo 3 (api), que validam quem chama.
+-- Todo acesso passa pelas funções do arquivo _api.sql, que validam quem chama.
 
 create schema if not exists app; -- interno, nunca exposto pela API
 
