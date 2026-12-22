@@ -32,6 +32,8 @@ export default function More({ boot }) {
         <h2>Prêmios</h2>
         <p>A taxa é de {brl(s.monthly_fee)} por mês. Do arrecadado no mês, {s.monthly_split.map((v, i) => `${v}% vão para o ${i + 1}º`).join(', ')} e {reserve}% ficam para o fim do ano. Conta só a rentabilidade do mês.</p>
         <p>O acumulado do ano é dividido assim: {s.annual_split.map((v, i) => `${v}% para o ${i + 1}º`).join(', ')}. Conta a rentabilidade desde a entrada.</p>
+        <p>Só recebe o prêmio do mês quem pagou a taxa daquele mês. O prêmio do ano exige os 12 meses pagos.</p>
+        <p>Quem entra no meio do ano paga também os meses anteriores, desde o início. Sem isso, não concorre a prêmio. O valor de meses já fechados vai para o acumulado do ano.</p>
         <p>Em caso de empate, os prêmios das posições empatadas são somados e divididos.</p>
         <h2>Transparência</h2>
         <p>Todos podem ver as carteiras e as operações de todos.</p>

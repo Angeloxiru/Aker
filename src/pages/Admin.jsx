@@ -35,11 +35,11 @@ export default function Admin({ boot, onChange }) {
             <span>{monthName(month)}</span><button className="link" disabled={month >= monthOf(s.end_date)} onClick={() => setMonth(addMonths(month, 1))}>Próximo</button></div>
           <p className="total"><span>Arrecadado no mês</span><b>{brl(d.month_pool)}</b></p>
           <p className="total"><span>Acumulado para o ano</span><b>{brl(d.year_pool)}</b></p>
-          <ul className="rows">{d.users.filter((u) => u.status === 'approved' && u.plays && monthOf(u.joined_on) <= month).map((u) => <li key={u.id}><label className="check">
-            <span><b>{u.name}</b><small>{u.paid ? 'Taxa recebida' : 'Taxa pendente'}</small></span>
-            <input type="checkbox" checked={u.paid} disabled={busy || d.month_closed} onChange={(e) => act('admin_set_payment', { p_user: u.id, p_month: month, p_paid: e.target.checked })} /></label></li>)}</ul>
+          <ul className="rows">{d.users.filter((u) => u.status === 'approved' && u.plays).map((u) => <li key={u.id}><label className="check">
+            <span><b>{u.name}</b><small>{u.paid ? 'Taxa recebida' : 'Taxa pendente'}{u.owed > 0 && `, deve ${u.owed} ${u.owed > 1 ? 'meses' : 'mês'} até hoje`}</small></span>
+            <input type="checkbox" checked={u.paid} disabled={busy || u.locked || d.year_closed} onChange={(e) => act('admin_set_payment', { p_user: u.id, p_month: month, p_paid: e.target.checked })} /></label></li>)}</ul>
           <button className="primary" disabled={busy || Boolean(d.close_blocker)} onClick={() => confirm(`Fechar ${monthName(month)}? O resultado fica definitivo.`) && act('admin_close', { p_kind: 'month', p_month: month }, 'Mês fechado.')}>Fechar o mês</button>
-          <p className="muted small">{d.close_blocker || 'Confira as taxas antes: depois de fechado, o mês não muda.'}</p>
+          <p className="muted small">{d.month_closed ? 'Mês fechado. Taxas atrasadas ainda podem ser marcadas e vão inteiras para o acumulado do ano.' : d.close_blocker || 'Confira as taxas antes: depois de fechado, o mês não muda.'}</p>
           {month === monthOf(s.end_date) && d.month_closed && !d.year_closed &&
             <button className="primary" disabled={busy} onClick={() => confirm('Fechar o ano? O resultado fica definitivo.') && act('admin_close', { p_kind: 'year', p_month: month }, 'Ano fechado.')}>Fechar o ano</button>}
         </>}

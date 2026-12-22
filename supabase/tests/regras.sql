@@ -126,13 +126,25 @@ select public.admin_close('month','2027-01-01');
 select app.eq((select string_agg(name||':'||prize, ' ' order by position) from public.results join public.profiles p on p.id=user_id where kind='month'),
   'Ana:15.00 Bia:7.50 Caio:3.00', 'prêmios 50/25/10 sobre R$ 30');
 select app.eq(app.year_pool(), 4.50::numeric, '15% ficam para o ano');
-select app.fails($$select public.admin_set_payment((select id from public.profiles where name='Ana'),'2027-01-01',false)$$, '%já fechado%', 'mês fechado não muda');
+select app.fails($$select public.admin_set_payment((select id from public.profiles where name='Ana'),'2027-01-01',false)$$, '%já fechado%', 'não desfaz pagamento que contou no prêmio');
 
 -- atrasado e só rentabilidade do mês
 select public.admin_set_status((select id from public.profiles where name='Davi'), 'approved');
 select app.eq((select ret from app.returns('2027-02-01','2027-02-28') where name='Davi'), 0::numeric, 'atrasado parte de 100 mil');
 select app.eq((select equity_start from app.returns('2027-02-01','2027-02-28') where name='Caio'), app.equity((select id from public.profiles where name='Caio'),'2027-01-31'), 'mês novo começa do patrimônio anterior');
 select app.eq((select prize from app.standings('month','2027-02-01',100) limit 1), 0::numeric, 'quem não pagou não leva prêmio');
+-- quem entra depois paga o ano inteiro
+select public.admin_set_payment((select id from public.profiles where name='Davi'), '2027-02-01', true);
+select app.eq((select eligible from app.standings('month','2027-02-01',100) where name='Davi'), false, 'atrasado sem janeiro não concorre ao mês');
+select app.at('2027-02-02 10:00');
+select public.admin_set_payment((select id from public.profiles where name='Davi'), '2027-01-01', true);
+select app.eq((select eligible from app.standings('month','2027-02-01',100) where name='Davi'), true, 'atrasado com janeiro pago concorre ao mês');
+select app.eq((select eligible from app.standings('year','2027-01-01',100) where name='Davi'), true, 'e ao ano');
+select app.eq((select eligible from app.standings('year','2027-01-01',100) where name='Ana'), false, 'quem deve fevereiro não concorre ao ano');
+select app.eq(app.year_pool(), 16.00::numeric, 'taxa atrasada vai inteira para o ano (4,50 + 10 + 1,50)');
+select app.eq((select sum(prize) from public.results where kind='month'), 25.50::numeric, 'prêmio de janeiro não muda');
+select public.admin_set_payment((select id from public.profiles where name='Davi'), '2027-01-01', false);
+select app.eq((select (u->>'owed')::int from jsonb_array_elements(public.admin_overview('2027-01-01')->'users') u where u->>'name'='Davi'), 1, 'painel mostra meses devidos');
 update public.settings set prize_requires_payment = false;
 select app.eq((select sum(prize) from app.standings('month','2027-02-01',100)), 85::numeric, 'prêmios do mês somam 85%');
 delete from public.ledger; delete from public.trades; insert into public.ledger(user_id,date,kind,amount) select id,'2027-01-01','aporte',100000 from public.profiles where name in ('Ana','Bia','Caio');

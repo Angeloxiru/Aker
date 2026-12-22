@@ -22,14 +22,20 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 | Caixa | Rende o CDI diário divulgado pelo Banco Central |
 | Horário | Ordens só durante o pregão |
 | Visibilidade | Todos veem todas as carteiras e operações, sem poder alterar |
-| Entrada | A pessoa se cadastra e o master libera |
+| Entrada | A pessoa se cadastra e o master libera. Quem entra depois paga também os meses anteriores |
 | Taxa | R$ 10,00 por mês |
 | Prêmio do mês | 50%, 25% e 10% do arrecadado, pela rentabilidade só daquele mês. 15% ficam para o ano |
 | Prêmio do ano | 50%, 20%, 15%, 10% e 5% do acumulado, pela rentabilidade desde a entrada |
 
-Definições adotadas no código e ainda a confirmar com o organizador:
+Taxa e prêmios:
 
-- Só quem pagou a taxa do mês recebe o prêmio do mês. Para o prêmio do ano, é preciso ter pago todos os meses desde a entrada. O master pode desligar isso em Ajustes.
+- Só quem pagou a taxa do mês recebe o prêmio do mês. O prêmio do ano exige os 12 meses pagos.
+- Quem entra no meio do ano paga o ano inteiro, inclusive os meses anteriores à entrada. Até lá, não concorre a prêmio.
+- Pagamento feito depois que o mês fechou vai inteiro para o acumulado do ano, pois o prêmio daquele mês já foi definido.
+- O master também compete.
+
+Definições adotadas no código:
+
 - Em empate, os prêmios das posições empatadas são somados e divididos.
 - Se faltar premiado, a sobra vai para o acumulado do ano.
 - Não há corretagem nem imposto. O lote mínimo é de uma ação.
