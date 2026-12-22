@@ -38,7 +38,7 @@ dl div { padding: 10px 0; border-bottom: 1px solid var(--line); } dt { font-size
 .rows li { border-bottom: 1px solid var(--line); }
 .rows li > * { width: 100%; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; text-decoration: none; text-align: left; }
 .rows b { font-weight: 550; } .rows small { display: block; color: var(--soft); overflow-wrap: anywhere; } .rows small .ret { margin-left: 4px; }
-.rows span:first-of-type { min-width: 0; } .end { text-align: right; flex: none; max-width: 58%; }
+.rows span:first-of-type { min-width: 0; } .end { text-align: right; flex: none; max-width: 58%; } .keep { white-space: nowrap; } .rank .end { flex: 0 1 auto; max-width: 46%; }
 .end small .up { color: var(--up); } .end small .down { color: var(--down); }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 14px; }
 .rank i { font: 300 1.5rem/1 'Josefin Sans', sans-serif; width: 32px; flex: none; padding-top: 5px; } .rank span:first-of-type { flex: 1; }

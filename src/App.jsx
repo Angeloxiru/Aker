@@ -12,7 +12,7 @@ import { EditProfile, Profile } from './pages/Profile'
 import Portfolio from './pages/Portfolio'
 import Order from './pages/Order'
 import Ranking from './pages/Ranking'
-import { day } from './lib/format'
+import { day, stamp } from './lib/format'
 import Feed from './pages/Feed'
 import More from './pages/More'
 import Admin from './pages/Admin'
@@ -21,7 +21,7 @@ import { ChatList, Thread } from './pages/Messages'
 const LINKS = [['/', 'Início'], ['/carteira', 'Carteira'], ['/ordem', 'Ordem'], ['/ranking', 'Ranking'], ['/operacoes', 'Operações'], ['/chat', 'Chat'], ['/mais', 'Mais']]
 
 function MarketStatus({ market, start, today }) {
-  const text = today < start ? `Começa em ${day(start)}` : market.open ? `Pregão aberto até ${market.closes_at}` : market.holiday && !market.session ? `Sem pregão: ${market.holiday}` : 'Pregão fechado'
+  const text = today < start ? `Começa em ${day(start)}` : market.open ? `Pregão aberto até ${market.closes_at}` : market.next_open ? `Abre ${stamp(market.next_open)}` : 'Pregão fechado'
   return <span className="market"><i className={market.open ? 'on' : ''} />{text}</span>
 }
 
@@ -47,7 +47,7 @@ export default function App() {
   const uid = session?.user?.id
   const reload = useCallback(async () => {
     if (!uid) return
-    try { setBoot(await rpc('boot')); setError(null) } catch (e) { setError(e.message) }
+    try { const b = await rpc('boot'); setBoot(b); setError(null); return b } catch (e) { setError(e.message) }
   }, [uid])
   useEffect(() => {
     setBoot(null)
@@ -70,7 +70,7 @@ export default function App() {
     </Routes>
   )
   else if (!boot) page = <Center title={error && 'Não foi possível carregar'}>{error && <>{error} <button className="link" onClick={reload}>Tentar de novo</button></>}</Center>
-  else if (boot.me.status !== 'approved') page = <Waiting me={boot.me} organizer={boot.organizer} onCheck={reload} />
+  else if (boot.me.status !== 'approved') page = <Waiting me={boot.me} organizer={boot.organizer} onCheck={async () => { const b = await reload(); toast(!b ? 'Sem conexão. Tente de novo.' : b.me.status === 'pending' ? 'Ainda não foi liberado. O organizador já recebeu seu pedido.' : 'Cadastro liberado. Boa travessia!', !b) }} />
   else page = (
     <div className="shell">
       <header>

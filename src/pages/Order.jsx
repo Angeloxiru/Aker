@@ -26,7 +26,8 @@ export default function Order({ boot }) {
 
   if (!ticker) {
     const s = search.trim().toUpperCase()
-    const found = list.data.filter((a) => a.ticker.includes(s) || a.name.toUpperCase().includes(s))
+    const plain = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    const found = list.data.filter((a) => a.ticker.includes(s) || plain(a.name).includes(plain(s)))
     const exact = found.some((a) => a.ticker === s)
     return (
       <section>
@@ -35,6 +36,7 @@ export default function Order({ boot }) {
           <label>Código ou nome<input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="PETR4" autoCapitalize="characters" autoComplete="off" /></label>
           {s.length >= 5 && !exact && <button className="primary" disabled={busy}>Buscar {s} na B3</button>}
         </form>
+        {!found.length && <p className="muted pad">Nenhuma ação encontrada na lista. Digite o código completo, como PETR4, para buscar na B3.</p>}
         <ul className="rows">{found.map((a) => <li key={a.ticker}><button disabled={busy} onClick={() => open(a.ticker)}>
           <span><b>{a.ticker}</b><small>{a.name}</small></span>
           <span className="end">{a.price && <>{brl(a.price)}<small>{a.prev_close && <Ret v={a.price / a.prev_close - 1} />}</small></>}</span></button></li>)}</ul>
@@ -44,6 +46,7 @@ export default function Order({ boot }) {
 
   const a = list.data.find((x) => x.ticker === ticker)
   if (!a?.price) return <p className="muted pad">Sem cotação para {ticker}. <button className="link" onClick={() => go('/ordem')}>Escolher outra</button></p>
+  const opens = !boot.market.open && boot.market.next_open
   const blocked = a.blocked && side === 'buy'
   const have = mine.data?.positions.find((x) => x.ticker === ticker)?.qty ?? 0
   const n = num(qty), px = kind === 'limit' ? num(limit) : a.price
@@ -53,7 +56,7 @@ export default function Order({ boot }) {
     if (!Number.isInteger(n) || n < 1) return toast('Informe uma quantidade inteira.', true)
     if (kind === 'limit' && !(px > 0)) return toast('Informe o preço limite.', true)
     const ok = await run(() => rpc('place_order', { p_ticker: ticker, p_side: side, p_kind: kind, p_qty: n, p_limit: kind === 'limit' ? px : null }),
-      'Ordem enviada. O preço será o que a bolsa formar a partir de agora.')
+      opens ? `Ordem agendada para ${stamp(opens)}.` : 'Ordem enviada. O preço será o que a bolsa formar a partir de agora.')
     if (ok) go('/carteira')
   }
   return (
@@ -69,8 +72,10 @@ export default function Order({ boot }) {
         {kind === 'limit' && <label>{side === 'buy' ? 'Pagar no máximo' : 'Receber no mínimo'}<input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="0,00" /></label>}
         <p className="total"><span>Total estimado</span><b>{brl(total)}</b></p>
         {blocked && <p className="notice">{ticker} negocia menos de {brl(boot.settings.min_turnover)} por dia e não está liberada para compra.</p>}
-        <button className="primary" disabled={busy || blocked || !boot.market.open}>{boot.today < boot.settings.start_date ? 'O torneio ainda não começou' : !boot.market.open ? 'Pregão fechado' : side === 'buy' ? 'Enviar compra' : 'Enviar venda'}</button>
-        <p className="muted small">{kind === 'market'
+        <button className="primary" disabled={busy || blocked || !(boot.market.open || opens)}>{boot.market.open ? 'Enviar' : opens ? 'Agendar' : 'Torneio sem mais pregões para'} {side === 'buy' ? 'compra' : 'venda'}</button>
+        {opens && <p className="notice">O pregão está fechado. A ordem fica salva e entra na abertura, {stamp(opens)}. Você pode cancelar até lá.</p>}
+        <p className="muted small">{opens ? 'O preço será o primeiro que a bolsa formar depois da abertura e pode ser bem diferente do mostrado acima. Se o caixa não bastar, compra o que couber.' + (kind === 'limit' ? ' Com limite, vale até executar ou ser cancelada.' : '')
+          : kind === 'market'
           ? `A ordem espera ${boot.settings.order_delay_minutes} minutos ou um pouco mais e sai pelo primeiro preço que a bolsa formar depois do envio, não pelo preço acima. Não pode ser cancelada.`
           : `Vale até executar ou ser cancelada. Só considera preços formados depois do envio, com espera mínima de ${boot.settings.order_delay_minutes} minutos.`}</p>
       </form>

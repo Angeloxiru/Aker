@@ -39,9 +39,9 @@ export default function Portfolio({ boot }) {
         <ul className="rows">{p.orders.map((o) => <li key={o.id}><div>
           <span><b>{o.side === 'buy' ? 'Compra' : 'Venda'} {int(o.qty)} {o.ticker}</b>
             <small>{o.kind === 'limit' ? `Limite ${brl(o.limit_price)}` : 'A mercado'}, enviada {stamp(o.created_at)}</small></span>
-          <span className="end">{o.status !== 'open' ? STATUS[o.status] : o.cancel_requested_at ? 'Cancelando' : 'Aguardando'}
-            <small>{o.note}{mine && o.status === 'open' && o.kind === 'limit' && !o.cancel_requested_at &&
-              <button className="link" disabled={busy} onClick={() => run(async () => { await rpc('cancel_order', { p_id: o.id }); await q.reload() }, 'Cancelamento pedido.')}>Cancelar</button>}</small></span>
+          <span className="end">{o.status !== 'open' ? STATUS[o.status] : o.cancel_requested_at ? 'Cancelando' : o.scheduled ? 'Agendada' : 'Aguardando'}
+            <small>{o.scheduled && `para ${stamp(o.valid_from)} `}{o.note}{mine && o.status === 'open' && (o.kind === 'limit' || o.scheduled) && !o.cancel_requested_at &&
+              <button className="link" disabled={busy} onClick={() => run(async () => { await rpc('cancel_order', { p_id: o.id }); await q.reload() }, o.scheduled ? 'Ordem cancelada.' : 'Cancelamento pedido.')}>Cancelar</button>}</small></span>
         </div></li>)}</ul>
       </section>}
 

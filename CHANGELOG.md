@@ -4,6 +4,23 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+## [0.12.0] 22/12/2026
+
+### Novo
+
+- Ordens com o mercado fechado: ficam agendadas e executam na próxima abertura. Podem ser canceladas até lá.
+
+### Mudou
+
+- Com o pregão fechado, o topo mostra quando ele abre.
+- Desdobramento ou grupamento cancela também ordens a mercado ainda abertas.
+
+### Corrigido
+
+- A busca de ações funciona sem acento e avisa quando não encontra nada.
+- Verificar liberação agora responde.
+- Valores não quebram mais no ranking em telas estreitas.
+
 ## [0.11.0] 22/12/2026
 
 ### Novo

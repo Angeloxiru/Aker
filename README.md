@@ -27,7 +27,7 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 | Ativos | Só ações da B3 e units. FIIs, ETFs e BDRs não entram |
 | Volume mínimo | Ação fora da lista inicial só pode ser comprada se negociar R$ 5 milhões por dia (mediana do último mês). O master pode mudar o valor ou liberar uma ação |
 | Caixa | Rende o CDI diário divulgado pelo Banco Central |
-| Horário | Ordens só durante o pregão |
+| Horário | Com o pregão fechado, a ordem fica agendada para a próxima abertura |
 | Visibilidade | Todos veem as carteiras, as operações e as decisões do master, sem poder alterar |
 | Entrada | A pessoa se cadastra e o master libera. Quem entra depois paga também os meses anteriores |
 | Taxa | R$ 10,00 por mês |
@@ -55,8 +55,9 @@ As cotações gratuitas chegam com atraso. Quem olha o preço em tempo real em o
 1. O servidor grava a hora exata em que a ordem chegou.
 2. A ordem espera pelo menos 15 minutos.
 3. Ela executa pelo **primeiro preço que a bolsa formou depois do envio**. O preço da tela nunca é usado. A comparação usa a hora da bolsa, então funciona mesmo que o atraso da fonte mude.
-4. Ordem a mercado não pode ser cancelada. Na ordem com limite, o cancelamento só vale para preços posteriores ao pedido. Sem isso, daria para espiar o preço real e desistir.
-5. Buscar uma cotação na tela não executa ordens. Só o robô faz isso, com o preço de abertura de cada minuto, e ninguém escolhe o momento.
+4. Ordem enviada com o pregão fechado só concorre a preços formados a partir da próxima abertura, nunca ao fechamento já conhecido. Até lá, pode ser cancelada.
+5. Durante o pregão, ordem a mercado não pode ser cancelada. Na ordem com limite, o cancelamento só vale para preços posteriores ao pedido. Sem isso, daria para espiar o preço real e desistir.
+6. Buscar uma cotação na tela não executa ordens. Só o robô faz isso, com o preço de abertura de cada minuto, e ninguém escolhe o momento.
 
 Exemplo: às 14:00 a tela mostra R$ 10, mas a ação já está em R$ 11 na bolsa. Quem comprar às 14:00 paga R$ 11.
 

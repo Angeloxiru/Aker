@@ -69,10 +69,10 @@ export default function More({ boot }) {
         <h2>O torneio</h2>
         <p>De {day(s.start_date)} a {day(s.end_date)}. Cada participante começa com {brl(s.initial_capital)} fictícios, mesmo quem entra depois. O dinheiro parado rende CDI.</p>
         <h2>O que dá para operar</h2>
-        <p>Só ações da B3, incluindo units. Lote de uma ação, sem corretagem. Ordens das {m.opens_at} às {m.closes_at}, em dias de pregão. Ações fora da lista inicial precisam negociar pelo menos {brl(s.min_turnover)} por dia para serem compradas.</p>
+        <p>Só ações da B3, incluindo units. Lote de uma ação, sem corretagem. O pregão vai das {m.opens_at} às {m.closes_at}, em dias úteis da bolsa. Fora desse horário, a ordem fica agendada para a próxima abertura. Ações fora da lista inicial precisam negociar pelo menos {brl(s.min_turnover)} por dia para serem compradas.</p>
         <h2>Ninguém compra o passado</h2>
         <p>As cotações do app chegam com atraso. Por isso a ordem nunca usa o preço da tela: ela sai pelo primeiro preço que a bolsa formar depois do envio. Se a ação já subiu na bolsa, você compra pelo preço que já subiu.</p>
-        <p>Ordem a mercado não pode ser cancelada. Ordem com limite pode, mas o cancelamento não desfaz um preço que já tinha sido atingido.</p>
+        <p>Ordem agendada pode ser cancelada até a abertura. Durante o pregão, ordem a mercado não pode ser cancelada. Ordem com limite pode, mas o cancelamento não desfaz um preço que já tinha sido atingido.</p>
         <h2>Prêmios</h2>
         <p>A taxa é de {brl(s.monthly_fee)} por mês. Do arrecadado no mês, {s.monthly_split.map((v, i) => `${v}% vão para o ${i + 1}º`).join(', ')} e {reserve}% ficam para o fim do ano. Conta só a rentabilidade do mês.</p>
         <p>O acumulado do ano é dividido assim: {s.annual_split.map((v, i) => `${v}% para o ${i + 1}º`).join(', ')}. Conta a rentabilidade desde a entrada.</p>

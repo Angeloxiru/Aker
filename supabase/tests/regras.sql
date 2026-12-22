@@ -47,7 +47,11 @@ select app.eq(jsonb_array_length(public.robot_notices()->'items'), 0, 'aviso nã
 -- 04/01/2027: primeiro pregão
 select app.at('2027-01-04 09:59');
 select app.robo('PETR4','2027-01-04','[]'::jsonb || '[["09:58",10]]');
-select app.fails($$select public.place_order('PETR4','buy','market',100)$$, '%Pregão fechado%', 'recusa antes da abertura');
+select public.place_order('PETR4','buy','market',100);
+select app.eq((select valid_from from public.orders where status = 'open'), (select (app.today() + app.open_time(app.today())) at time zone 'America/Sao_Paulo'), 'antes da abertura, agenda para o mesmo dia');
+select public.cancel_order((select id from public.orders where status = 'open'));
+select app.eq((select status from public.orders order by id desc limit 1), 'canceled', 'agendada a mercado pode ser cancelada antes da abertura');
+delete from public.orders; alter sequence public.orders_id_seq restart;
 select app.at('2027-01-04 14:00:10');
 select app.robo('PETR4','2027-01-04','[["13:44",10],["13:45",10]]');
 select app.eq((select price from public.quotes where ticker='PETR4'), 10::numeric(14,4), 'tela atrasada mostra 10');
@@ -278,4 +282,27 @@ select app.eq((select end_date from public.settings), '2026-12-31'::date, 'ensai
 select app.eq((select app.is_session('2026-12-23') and app.is_session('2026-12-30') and not app.is_session('2026-12-24') and not app.is_session('2026-12-31')), true, 'pregões do fim de 2026');
 select app.restart('2027-01-01');
 select app.eq((select end_date from public.settings), '2027-12-31'::date, 'torneio volta para 2027');
+
+-- ordens com o pregão fechado
+create function app.ultima() returns public.orders language sql as $$ select o from public.orders o order by id desc limit 1 $$;
+select app.como('a@x');
+select app.at('2027-01-08 18:01');
+select public.place_order('PETR4','buy','market',10);
+select app.eq((app.ultima()).valid_from, '2027-01-11 10:00-03'::timestamptz, 'sexta à noite agenda para segunda');
+select app.at('2027-01-08 18:25'); select app.robo('PETR4','2027-01-08','[["18:05",10]]');
+select app.eq((app.ultima()).status, 'open', 'não leva o fechamento já conhecido');
+select app.eq((public.portfolio(auth.uid())->'orders'->0->>'scheduled')::boolean, true, 'aparece como agendada');
+select app.at('2027-01-10 12:00'); select public.robot_ingest('{}');
+select app.eq((app.ultima()).status, 'open', 'não expira no fim de semana');
+select app.at('2027-01-11 10:20'); select app.robo('PETR4','2027-01-11','[["09:59",9],["10:00",12],["10:01",13]]');
+select app.eq((select price from public.trades order by id desc limit 1), 12::numeric(14,4), 'executa no primeiro preço da abertura');
+select app.at('2027-01-11 19:00'); select public.place_order('PETR4','sell','market',10);
+select app.at('2027-01-12 19:00'); select public.robot_ingest('{}');
+select app.eq((app.ultima()).status, 'open', 'vale durante todo o pregão seguinte');
+select app.fails('select public.cancel_order((app.ultima()).id)', '%não pode ser cancelada%', 'depois da abertura não cancela');
+select app.at('2027-01-13 08:00'); select public.robot_ingest('{}');
+select app.eq((app.ultima()).status, 'expired', 'expira depois de um pregão sem negócio');
+select app.at('2027-02-09 20:00'); select app.eq(app.next_open(), '2027-02-10 13:00-03'::timestamptz, 'respeita a abertura tardia da Quarta de Cinzas');
+select app.at('2027-12-30 19:00');
+select app.fails($$select public.place_order('PETR4','sell','market',10)$$, '%Não há mais pregão%', 'recusa depois do último pregão');
 \echo TODOS OS TESTES PASSARAM
