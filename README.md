@@ -15,7 +15,7 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 - [ ] Testar os avisos num celular de verdade
 - [x] Desligar a confirmação de e-mail no Supabase
 - [x] Ativar o GitHub Pages e levar o código para a `main`
-- [ ] Cadastrar e promover o usuário master
+- [x] Cadastrar e promover o usuário master
 
 ## Regras
 
