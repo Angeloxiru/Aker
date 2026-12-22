@@ -105,6 +105,7 @@ src/                     telas do app
 supabase/migrations/     tabelas, motor de regras, funções do app e agendamento
 supabase/functions/      robo, cotacao e senha
 supabase/tests/          testes das regras
+scripts/versao.mjs       controle de versões
 ```
 
 ## Como colocar no ar
@@ -165,6 +166,31 @@ Para administrar sem competir, use `app.promote_master('seu-email@exemplo.com', 
 - **Registro:** toda ação do master fica gravada. As que mudam o jogo aparecem para todos em **Mais**. Também é onde se baixa a cópia de segurança.
 
 **Atenção em março:** a B3 costuma encurtar o pregão quando começa o horário de verão dos Estados Unidos (14/03/2027). Confira o comunicado da B3 e altere o fim do pregão em Ajustes. O calendário de 2027 já está carregado, a partir de reportagens sobre o ofício da B3.
+
+## Versões
+
+O app segue o versionamento semântico, **MAIOR.MENOR.CORREÇÃO**. O número aparece em **Mais**, no fim da tela, e o histórico fica no [CHANGELOG.md](CHANGELOG.md).
+
+| Parte | Quando sobe | Exemplo |
+| --- | --- | --- |
+| MAIOR | Muda uma regra do torneio ou algo que deixa de funcionar como antes | 1.4.2 para 2.0.0 |
+| MENOR | Função nova, sem mudar o que já existe | 1.4.2 para 1.5.0 |
+| CORREÇÃO | Conserto ou pequeno ajuste | 1.4.2 para 1.4.3 |
+
+As versões 0.x são do ensaio. A **1.0.0** marca o início do torneio.
+
+Para publicar uma mudança:
+
+1. Descreva o que mudou em **Não publicado**, no `CHANGELOG.md`.
+2. Suba o número, com `correcao`, `menor` ou `maior`:
+
+```bash
+npm run versao correcao
+```
+
+3. Leve para a `main`. O GitHub publica o app e cria a marca `vX.Y.Z` com as notas. Se o número já tiver sido publicado com outro código, a publicação é barrada.
+
+O app instalado se atualiza sozinho quando é aberto, sem perder os avisos ligados.
 
 ## Desenvolvimento
 

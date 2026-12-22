@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
+      - run: npm run versao conferir
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -31,3 +32,16 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+  # Marca a versão publicada (tag vX.Y.Z) com as notas do CHANGELOG.
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          v=$(node -p "require('./package.json').version")
+          gh release view "v$v" >/dev/null 2>&1 && exit 0
+          node scripts/versao.mjs notas > /tmp/notas.md
+          gh release create "v$v" --target "$GITHUB_SHA" --title "Versão $v" --notes-file /tmp/notas.md

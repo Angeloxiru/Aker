@@ -4,7 +4,7 @@ import { supabase, useRpc } from '../lib/api'
 import { brl, day, stamp } from '../lib/format'
 import { State, useAction } from '../components/ui'
 import { disablePush, enablePush, pushState } from '../lib/push'
-import { APP_VERSION } from '../lib/updates'
+import { APP_BUILD, APP_VERSION } from '../lib/updates'
 
 const PUSH_TEXT = {
   on: 'Ligados neste aparelho.',
@@ -87,7 +87,7 @@ export default function More({ boot }) {
         <form onSubmit={change}><label>Nova senha<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
           <button className="primary" disabled={busy}>Trocar senha</button></form>
         <button className="link" onClick={async () => { await disablePush().catch(() => {}); supabase.auth.signOut() }}>Sair</button>
-        <p className="muted small">Versão {APP_VERSION}</p></section>
+        <p className="muted small">Versão {APP_VERSION} ({APP_BUILD})</p></section>
     </>
   )
 }

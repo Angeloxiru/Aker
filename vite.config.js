@@ -2,17 +2,18 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { execSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
-// A versão é o commit: o app compara a que está rodando com a publicada e se atualiza sozinho.
-let version
-try { version = execSync('git rev-parse --short HEAD').toString().trim() } catch { version = 'dev-' + Date.now() }
+// version: número semântico do package.json, para as pessoas. build: commit, para o app saber que há código novo.
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+let build
+try { build = execSync('git rev-parse --short HEAD').toString().trim() } catch { build = 'dev-' + Date.now() }
 mkdirSync('public', { recursive: true })
-writeFileSync('public/version.json', JSON.stringify({ version }) + '\n')
+writeFileSync('public/version.json', JSON.stringify({ version, build }) + '\n')
 
 export default defineConfig({
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(version) },
+  define: { __APP_VERSION__: JSON.stringify(version), __APP_BUILD__: JSON.stringify(build) },
   plugins: [
     react(),
     VitePWA({

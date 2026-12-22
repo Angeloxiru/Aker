@@ -1,14 +1,15 @@
 {
   "name": "torneio-aker",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "versao": "node scripts/versao.mjs",
     "icons": "node scripts/generate-icons.mjs",
-    "test": "node --test supabase/tests/fontes.test.mjs && supabase/tests/run.sh"
+    "test": "node --test supabase/tests/fontes.test.mjs scripts/versao.test.mjs && supabase/tests/run.sh"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.1",

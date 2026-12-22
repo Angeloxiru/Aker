@@ -1,38 +1,44 @@
 // =====================================================================
 // Verificação de versão e auto-update.
-// Compara a versão embutida no bundle (gerada no build a partir do commit)
+// Compara o commit embutido no bundle
 // com o version.json publicado no site (GitHub Pages). Se diferirem, há um
-// deploy novo -> limpamos caches/SW e recarregamos para a versão correta.
+// deploy novo -> o service worker se atualiza e a página recarrega.
 // =====================================================================
 
-/* global __APP_VERSION__ */
+/* global __APP_VERSION__, __APP_BUILD__ */
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'
+export const APP_BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev'
 const RELOAD_FLAG = 'aker-update-reload'
 
-// Retorna a versão publicada se for diferente da que está rodando; senão null.
+// Retorna o build publicado se for diferente da que está rodando; senão null.
 export async function getPublishedVersionIfNewer() {
   try {
     const res = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return null
     const data = await res.json()
-    if (data?.version && data.version !== APP_VERSION) return data.version
+    if (data?.build && data.build !== APP_BUILD) return data.build
   } catch {
     /* offline ou indisponível: mantém versão atual */
   }
   return null
 }
 
-// Remove service workers e caches e recarrega — garante assets novos.
-export async function applyUpdate() {
+// Troca o service worker pelo novo e recarrega. Nunca remove o registro: isso
+// apagaria a inscrição dos avisos no celular. Com force, limpa também os caches.
+export async function applyUpdate({ force = true } = {}) {
   try {
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations()
-      await Promise.all(regs.map((r) => r.unregister().catch(() => {})))
+    const reg = await navigator.serviceWorker?.getRegistration()
+    if (reg) {
+      await reg.update()
+      const next = reg.installing || reg.waiting
+      if (next && next.state !== 'activated') await new Promise((done) => {
+        setTimeout(done, 15000)
+        next.addEventListener('statechange', () => ['activated', 'redundant'].includes(next.state) && done())
+      })
     }
-    if (window.caches) {
-      const keys = await caches.keys()
-      await Promise.all(keys.map((k) => caches.delete(k)))
-    }
+    if (force && window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)))
+  } catch {
+    /* sem conexão: recarrega com o que houver */
   } finally {
     window.location.reload()
   }
@@ -53,5 +59,5 @@ export async function ensureLatestVersion(onManual) {
     return
   }
   sessionStorage.setItem(RELOAD_FLAG, newer)
-  await applyUpdate()
+  await applyUpdate({ force: false })
 }

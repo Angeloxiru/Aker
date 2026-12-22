@@ -84,7 +84,7 @@ export default function App() {
   )
   return (
     <>
-      {update && <div className="update">Nova versão disponível <button className="link" onClick={applyUpdate}>Atualizar</button></div>}
+      {update && <div className="update">Nova versão disponível <button className="link" onClick={() => applyUpdate()}>Atualizar</button></div>}
       {page}
       <InstallPrompt />
       <Toaster />
