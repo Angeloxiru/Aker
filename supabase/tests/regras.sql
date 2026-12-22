@@ -157,6 +157,24 @@ select public.robot_ingest('{}'); select public.robot_ingest('{}');
 select app.eq((select string_agg(body, '|') from app.notices where key like 'taxa-%'), 'Falta 1 mês, R$ 10,00. Sem isso você não concorre aos prêmios.', 'lembrete de taxa sai uma vez, só para quem deve');
 insert into public.payments(user_id, month, amount) select id, '2027-01-01', 10 from auth.users where email = 'c@x';
 
+-- perfis
+select app.como('a@x');
+select app.fails($$select public.save_profile(jsonb_build_object('lema', repeat('a', 141)))$$, '%140%', 'resposta passa de 140 caracteres');
+select app.fails($$select public.save_profile('{"senha":"x"}')$$, '%desconhecida%', 'só aceita as perguntas do perfil');
+select app.fails($$select public.save_profile('{"desde":"3000"}')$$, '%ano%', 'ano inválido');
+select app.fails($$select public.save_avatar('data:image/svg+xml;base64,AAAA')$$, '%inválida%', 'foto só em JPEG');
+select public.save_profile(jsonb_build_object('lema', repeat('ã', 140), 'acao', 'wege3', 'plano', '  comprar   e esperar ', 'venda', ''));
+select public.save_avatar('data:image/jpeg;base64,AAAA');
+select app.como('b@x');
+select app.eq((select (public.profile(id)->'answers') - 'lema' from public.profiles where name = 'Ana'), '{"acao":"WEGE3","plano":"comprar e esperar"}'::jsonb, 'outro participante lê o perfil');
+select app.eq((select x->>'avatar' from jsonb_array_elements(public.home()->'players') x where x->>'name' = 'Ana'), 'data:image/jpeg;base64,AAAA', 'página inicial mostra a foto');
+select app.eq((public.home()->'mine'->>'players')::int, 3, 'página inicial mostra a posição no mês');
+select app.como('d@x');
+select app.fails($$select public.home()$$, '%não liberado%', 'pendente não vê participantes');
+select app.eq((select has_function_privilege('anon','public.public_info()','execute') and not has_function_privilege('anon','public.home()','execute')
+  and not has_function_privilege('anon','public.profile(uuid)','execute') and not has_table_privilege('authenticated','public.bios','select')), true, 'sem conta só vê as regras');
+select app.eq((select string_agg(k, ',' order by k) from jsonb_object_keys(public.public_info()) k), 'annual_split,end_date,initial_capital,monthly_fee,monthly_split,start_date', 'regras públicas não expõem mais nada');
+
 -- cópia e restauração
 select app.eq((select count(*) from app.backups) > 0, true, 'cópia diária automática');
 create temp table copia as select app.dump() d;
@@ -180,6 +198,9 @@ select app.eq((select string_agg(name||':'||prize, ' ' order by position) from p
 select app.eq((select title || ': ' || body from app.notices n join auth.users u on u.id = n.user_id where key = 'month-2027-01-01' and u.email = 'a@x') like 'Janeiro fechado: Você ficou em 1º, com %Prêmio: R$ 15,00.', true, 'fechamento gera aviso');
 select app.eq(app.year_pool(), 4.50::numeric, '15% ficam para o ano');
 select app.fails($$select public.admin_set_payment((select id from public.profiles where name='Ana'),'2027-01-01',false)$$, '%já fechado%', 'não desfaz pagamento que contou no prêmio');
+
+select app.eq((select (public.profile(id)->'trophies'->0)::text from public.profiles where name='Bia'), '{"kind": "month", "place": 2, "period": "2027-01-01"}', 'título conquistado aparece no perfil');
+select app.eq(jsonb_array_length(public.home()->'winners'), 3, 'página inicial mostra os vencedores do mês');
 
 -- atrasado e só rentabilidade do mês
 select public.admin_set_status((select id from public.profiles where name='Davi'), 'approved');

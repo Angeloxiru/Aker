@@ -54,7 +54,7 @@ export default function Order({ boot }) {
     if (kind === 'limit' && !(px > 0)) return toast('Informe o preço limite.', true)
     const ok = await run(() => rpc('place_order', { p_ticker: ticker, p_side: side, p_kind: kind, p_qty: n, p_limit: kind === 'limit' ? px : null }),
       'Ordem enviada. O preço será o que a bolsa formar a partir de agora.')
-    if (ok) go('/')
+    if (ok) go('/carteira')
   }
   return (
     <section>

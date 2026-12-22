@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRpc } from '../lib/api'
 import { addMonths, brl, clampMonth, monthName, monthOf } from '../lib/format'
+import { titleOf } from '../lib/aker'
 import { Ret, Segments, State } from '../components/ui'
 
 export default function Ranking({ boot }) {
@@ -15,7 +16,7 @@ export default function Ranking({ boot }) {
   return (
     <section>
       <h1>Ranking</h1>
-      <Segments label="Período" value={kind} onChange={setKind} options={[['month', 'Mês'], ['year', 'Ano']]} />
+      <Segments label="Período" value={kind} onChange={setKind} options={[['month', 'Travessia do mês'], ['year', 'Grande Horizonte']]} />
       {kind === 'month' && <div className="stepper">
         <button className="link" disabled={month <= monthOf(s.start_date)} onClick={() => setMonth(addMonths(month, -1))}>Anterior</button>
         <span>{monthName(month)}</span>
@@ -27,7 +28,7 @@ export default function Ranking({ boot }) {
           <span>No período</span>{r.bench.ibov != null && <span>Ibovespa <Ret v={r.bench.ibov} /></span>}{r.bench.cdi != null && <span>CDI <Ret v={r.bench.cdi} /></span>}</p>}
         {r.rows.length ? <ol className="rows rank">{r.rows.map((x) => <li key={x.user_id} className={x.user_id === boot.me.id ? 'me' : ''}><Link to={`/p/${x.user_id}`}>
           <i>{x.position}</i><span><b>{x.name}</b><small>{brl(x.equity_end)}{!x.eligible && ', sem taxa paga'}</small></span>
-          <span className="end"><Ret v={x.ret} /><small>{x.prize > 0 && `Prêmio ${brl(x.prize)}`}</small></span></Link></li>)}</ol>
+          <span className="end"><Ret v={x.ret} /><small>{x.prize > 0 && `${titleOf(kind, 1 + r.rows.filter((y) => y.eligible && y.position < x.position).length)}, ${brl(x.prize)}`}</small></span></Link></li>)}</ol>
           : <p className="muted pad">O ranking começa em {s.start_date.split('-').reverse().join('/')}.</p>}
       </>}
     </section>

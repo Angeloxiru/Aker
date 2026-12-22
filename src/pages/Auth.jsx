@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/api'
 import { Mark, useAction } from '../components/ui'
 
@@ -9,8 +10,7 @@ const ERRORS = {
 }
 const check = ({ data, error }) => { if (error) throw new Error(ERRORS[error.message] || error.message); return data }
 
-export default function Auth() {
-  const [signup, setSignup] = useState(false)
+export default function Auth({ signup = false }) {
   const [sent, setSent] = useState(false)
   const [busy, run] = useAction()
   const submit = (e) => {
@@ -24,8 +24,8 @@ export default function Auth() {
   }
   return (
     <div className="gate">
-      <Mark width={210} />
-      <h1>Torneio Aker</h1>
+      <Link to="/" aria-label="Conhecer o torneio"><Mark width={210} /></Link>
+      <h1>{signup ? 'Entre para o torneio' : 'Torneio Aker'}</h1>
       <p className="motto">Entre o ontem e o amanhã.</p>
       {sent ? <p>Enviamos um link para o seu e-mail. Confirme e volte para entrar.</p> : (
         <form onSubmit={submit}>
@@ -36,7 +36,7 @@ export default function Auth() {
           <button className="primary" disabled={busy}>{signup ? 'Criar cadastro' : 'Entrar'}</button>
         </form>
       )}
-      <button className="link" onClick={() => { setSignup(!signup); setSent(false) }}>{signup ? 'Já tenho cadastro' : 'Quero participar'}</button>
+      <Link className="link" to={signup ? '/entrar' : '/cadastro'}>{signup ? 'Já tenho cadastro' : 'Quero participar'}</Link>
       {!signup && <p className="muted small">Esqueceu a senha? Peça uma nova ao organizador.</p>}
     </div>
   )

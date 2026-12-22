@@ -6,6 +6,9 @@ import { applyUpdate, ensureLatestVersion } from './lib/updates'
 import { Mark, Toaster } from './components/ui'
 import InstallPrompt from './components/InstallPrompt'
 import Auth, { Waiting } from './pages/Auth'
+import Welcome from './pages/Welcome'
+import Home from './pages/Home'
+import { EditProfile, Profile } from './pages/Profile'
 import Portfolio from './pages/Portfolio'
 import Order from './pages/Order'
 import Ranking from './pages/Ranking'
@@ -13,7 +16,7 @@ import Feed from './pages/Feed'
 import More from './pages/More'
 import Admin from './pages/Admin'
 
-const LINKS = [['/', 'Carteira'], ['/ordem', 'Ordem'], ['/ranking', 'Ranking'], ['/operacoes', 'Operações'], ['/mais', 'Mais']]
+const LINKS = [['/', 'Início'], ['/carteira', 'Carteira'], ['/ordem', 'Ordem'], ['/ranking', 'Ranking'], ['/operacoes', 'Operações'], ['/mais', 'Mais']]
 
 function MarketStatus({ market }) {
   const text = market.open ? `Pregão aberto até ${market.closes_at}` : market.holiday && !market.session ? `Sem pregão: ${market.holiday}` : 'Pregão fechado'
@@ -58,7 +61,13 @@ export default function App() {
   let page
   if (!configured) page = <Center title="Quase lá">O app ainda não foi ligado ao banco de dados. Siga o passo a passo do README.</Center>
   else if (session === undefined) page = <Center />
-  else if (!session) page = <Auth />
+  else if (!session) page = (
+    <Routes>
+      <Route path="/entrar" element={<Auth key="in" />} />
+      <Route path="/cadastro" element={<Auth key="up" signup />} />
+      <Route path="*" element={<Welcome />} />
+    </Routes>
+  )
   else if (!boot) page = <Center title={error && 'Não foi possível carregar'}>{error && <>{error} <button className="link" onClick={reload}>Tentar de novo</button></>}</Center>
   else if (boot.me.status !== 'approved') page = <Waiting me={boot.me} onCheck={reload} />
   else page = (
@@ -70,8 +79,11 @@ export default function App() {
       <nav>{LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}</nav>
       <main>
         <Routes>
-          <Route path="/" element={<Portfolio boot={boot} />} />
-          <Route path="/p/:id" element={<Portfolio boot={boot} />} />
+          <Route path="/" element={<Home boot={boot} />} />
+          <Route path="/carteira" element={<Portfolio boot={boot} />} />
+          <Route path="/p/:id" element={<Profile key={pathname} boot={boot} />} />
+          <Route path="/p/:id/carteira" element={<Portfolio boot={boot} />} />
+          <Route path="/perfil" element={<EditProfile boot={boot} />} />
           <Route path="/ordem/:ticker?" element={<Order boot={boot} />} />
           <Route path="/ranking" element={<Ranking boot={boot} />} />
           <Route path="/operacoes" element={<Feed boot={boot} />} />

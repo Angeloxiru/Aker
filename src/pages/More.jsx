@@ -29,7 +29,7 @@ function Notifications({ boot }) {
 
 const ACTIONS = { ajuste_caixa: 'Ajuste de caixa', operacao_anulada: 'Operação anulada', evento_lancado: 'Provento lançado', evento_desfeito: 'Provento desfeito', regras_alteradas: 'Regras alteradas',
   ativo_alterado: 'Ação liberada ou suspensa', feriado_salvo: 'Dia sem pregão incluído', feriado_removido: 'Dia sem pregão removido', mes_fechado: 'Mês fechado', ano_fechado: 'Ano fechado',
-  torneio_reiniciado: 'Torneio reiniciado', copia_restaurada: 'Cópia restaurada' }
+  torneio_reiniciado: 'Torneio reiniciado', copia_restaurada: 'Cópia restaurada', perfil_limpo: 'Perfil limpo' }
 const FIELDS = { monthly_fee: 'taxa mensal', market_open: 'abertura', market_close: 'fechamento', order_delay_minutes: 'espera da ordem', min_turnover: 'volume mínimo',
   quote_source: 'fonte de cotações', brapi_monthly: 'cota da brapi', prize_requires_payment: 'prêmio exige taxa', data_ex: 'data ex', periodo: 'período', copia_de: 'cópia de', operacao: 'operação', inicio: 'início', ativo: 'ação', mes: 'mês' }
 const plain = (v) => (v === true ? 'sim' : v === false ? 'não' : String(v))
@@ -79,11 +79,8 @@ export default function More({ boot }) {
         <p>Todos podem ver as carteiras, as operações de todos e as decisões do master.</p>
       </section>
       <Decisions />
-      <section className="prose">
-        <h1>A lenda</h1>
-        <p>Aker é um dos deuses mais antigos do Egito: dois leões de costas um para o outro, guardando os dois horizontes. Em alguns textos eles se chamam Ontem e Amanhã. O sol passa entre eles toda noite, atravessa a escuridão e renasce de manhã.</p>
-      </section>
       <section><h1>Minha conta</h1>
+        <Link className="primary" to="/perfil">Editar meu perfil</Link>
         <form onSubmit={change}><label>Nova senha<input name="password" type="password" minLength={8} required autoComplete="new-password" /></label>
           <button className="primary" disabled={busy}>Trocar senha</button></form>
         <button className="link" onClick={async () => { await disablePush().catch(() => {}); supabase.auth.signOut() }}>Sair</button>

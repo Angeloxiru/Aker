@@ -68,6 +68,22 @@ Exemplo: às 14:00 a tela mostra R$ 10, mas a ação já está em R$ 11 na bolsa
 - **Comparação:** o gráfico da carteira e o ranking mostram CDI e Ibovespa no mesmo período.
 - **Avisos no celular:** ordem executada ou não executada, mês fechado, taxa pendente (dias 5 e 25) e, para o master, novo cadastro. Cada pessoa liga em **Mais**. Chegam em até 5 minutos, das 8h às 20h59. No iPhone, o app precisa estar instalado na tela de início.
 
+## Início, prêmios e perfis
+
+**Início** conta a lenda de Aker e explica o torneio. Quem não tem cadastro vê a mesma história antes de entrar. Sem conta, só ficam visíveis as regras: datas, capital, taxa e divisão dos prêmios. Nomes, carteiras e perfis exigem cadastro liberado.
+
+| Colocação | Prêmio da Travessia (mês) | Grande Horizonte (ano) |
+| --- | --- | --- |
+| 1º | Leão do Amanhã | Aker, Senhor do Horizonte |
+| 2º | Leão do Ontem | Sol Nascente |
+| 3º | Guardião do Horizonte | Sol do Meio-dia |
+| 4º | | Sol Poente |
+| 5º | | Barca da Noite |
+
+Cada pessoa edita o próprio **perfil**: foto, lema, perfil de investidor, ano em que começou, ação do coração e oito perguntas, todas opcionais e com até 140 caracteres. A página mostra também a posição, a carteira e as conquistas. A foto é reduzida no aparelho antes do envio, sem os dados de localização. O master pode limpar um perfil impróprio, e isso aparece em **Mais > Decisões do master**.
+
+Os nomes dos prêmios e as perguntas ficam em `src/lib/aker.js`. Uma pergunta nova também precisa entrar em `save_profile`, no banco.
+
 ## Cotações: Yahoo e brapi
 
 Quem consulta as fontes é sempre o servidor. O navegador nunca chama o Yahoo, porque isso é bloqueado e depende de intermediários instáveis.

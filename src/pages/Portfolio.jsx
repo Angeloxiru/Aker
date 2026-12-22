@@ -18,7 +18,7 @@ export default function Portfolio({ boot }) {
   return (
     <>
       <section className="hero">
-        <h1>{mine ? 'Minha carteira' : p.name}</h1>
+        <h1>{mine ? 'Minha carteira' : <Link to={`/p/${p.id}`}>{p.name}</Link>}</h1>
         <p className="figure">{brl(p.equity)}</p>
         <dl><div><dt>No mês</dt><dd><Ret v={p.month_ret} /></dd></div><div><dt>No torneio</dt><dd><Ret v={p.year_ret} /></dd></div>
           <div><dt>Em ações</dt><dd>{brl(invested)}</dd></div><div><dt>Caixa, rendendo CDI</dt><dd>{brl(p.cash)}</dd></div></dl>
