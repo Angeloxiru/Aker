@@ -9,6 +9,7 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 - [x] Banco, funções e robô instalados no projeto `aker` do Supabase (São Paulo, plano grátis)
 - [x] Cotações da B3, CDI e Ibovespa testados com dados reais
 - [ ] Cadastrar o token da brapi, a segunda fonte de cotações
+- [x] Login, ordem, Ibovespa e envio de avisos testados no Supabase com um usuário temporário
 - [ ] Testar os avisos num celular de verdade
 - [ ] Desligar a confirmação de e-mail no Supabase
 - [ ] Ativar o GitHub Pages e levar o código para a `main`
