@@ -2,6 +2,8 @@
 
 > Entre o ontem e o amanhã.
 
+**Abrir o app:** https://angeloxiru.github.io/Aker/
+
 App instalável (PWA) para um torneio de simulação de investimentos em ações da B3, entre amigos. Cada pessoa tem login próprio e um usuário master libera cadastros, controla taxas e cuida da manutenção.
 
 **Situação em 22/12/2026:**
@@ -11,8 +13,8 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 - [ ] Cadastrar o token da brapi, a segunda fonte de cotações
 - [x] Login, ordem, Ibovespa e envio de avisos testados no Supabase com um usuário temporário
 - [ ] Testar os avisos num celular de verdade
-- [ ] Desligar a confirmação de e-mail no Supabase
-- [ ] Ativar o GitHub Pages e levar o código para a `main`
+- [x] Desligar a confirmação de e-mail no Supabase
+- [x] Ativar o GitHub Pages e levar o código para a `main`
 - [ ] Cadastrar e promover o usuário master
 
 ## Regras
@@ -112,7 +114,7 @@ scripts/versao.mjs       controle de versões
 
 ### 1. Supabase
 
-O projeto já está instalado e o robô, ligado. Falta um ajuste manual:
+O projeto já está instalado e o robô, ligado. Ajustes manuais (o primeiro já foi feito):
 
 1. Em **Authentication > Sign In / Providers**, na seção **User Signups** (não dentro de **Email**), desligue **Confirm email** e salve. Quem libera a entrada é o master, e o envio de e-mails do plano grátis é muito limitado.
 2. Crie uma chave em [brapi.dev](https://brapi.dev/dashboard) e cadastre como segredo `BRAPI_TOKEN` em **Edge Functions > Secrets**. Nunca coloque a chave no código.
