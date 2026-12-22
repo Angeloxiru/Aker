@@ -167,13 +167,57 @@ select public.save_profile(jsonb_build_object('lema', repeat('ã', 140), 'acao',
 select public.save_avatar('data:image/jpeg;base64,AAAA');
 select app.como('b@x');
 select app.eq((select (public.profile(id)->'answers') - 'lema' from public.profiles where name = 'Ana'), '{"acao":"WEGE3","plano":"comprar e esperar"}'::jsonb, 'outro participante lê o perfil');
-select app.eq((select x->>'avatar' from jsonb_array_elements(public.home()->'players') x where x->>'name' = 'Ana'), 'data:image/jpeg;base64,AAAA', 'página inicial mostra a foto');
+select app.eq((select public.avatars(array[id])->>(id::text) from public.profiles where name = 'Ana'), 'data:image/jpeg;base64,AAAA', 'foto baixada à parte');
+select app.eq((select length(x->>'photo') from jsonb_array_elements(public.home()->'players') x where x->>'name' = 'Ana'), 8, 'lista traz só a marca da foto');
 select app.eq((public.home()->'mine'->>'players')::int, 3, 'página inicial mostra a posição no mês');
 select app.como('d@x');
 select app.fails($$select public.home()$$, '%não liberado%', 'pendente não vê participantes');
 select app.eq((select has_function_privilege('anon','public.public_info()','execute') and not has_function_privilege('anon','public.home()','execute')
   and not has_function_privilege('anon','public.profile(uuid)','execute') and not has_table_privilege('authenticated','public.bios','select')), true, 'sem conta só vê as regras');
 select app.eq((select string_agg(k, ',' order by k) from jsonb_object_keys(public.public_info()) k), 'annual_split,end_date,initial_capital,monthly_fee,monthly_split,start_date', 'regras públicas não expõem mais nada');
+
+-- chat (Davi ainda não foi liberado)
+create function app.quem(p text) returns uuid language sql as $$ select id from public.profiles where name = p $$;
+select app.como('d@x');
+select public.chat_send('  Oi, sou amigo da Ana  ', app.quem('Mestre'));
+select app.eq((public.boot()->'settings') ? 'payment_info', false, 'pendente não vê a chave de pagamento');
+select app.eq((public.boot()->>'organizer')::uuid, app.quem('Mestre'), 'pendente sabe quem é o organizador');
+select app.fails('select public.chat_send(''x'')', '%não liberado%', 'pendente não entra na sala');
+select app.fails('select public.chat_read()', '%não liberado%', 'pendente não lê a sala');
+select app.fails('select public.chat_send(''x'', app.quem(''Ana''))', '%não disponível%', 'pendente só fala com o organizador');
+select app.fails('select public.chat_list()', '%não liberado%', 'pendente não lista participantes');
+select app.como('a@x');
+select app.fails('select public.chat_send(''x'', app.quem(''Davi''))', '%não disponível%', 'participante não fala com pendente');
+select app.fails($$select public.chat_send(repeat('a', 501))$$, '%500%', 'mensagem passa de 500 caracteres');
+select public.chat_send('Bom dia, leões');
+select public.chat_send('Segredo', app.quem('Bia'));
+select app.fails('select public.chat_delete((select id from public.messages where body like ''Oi, sou%''))', '%não pode%', 'ninguém apaga mensagem de outro');
+select app.como('b@x');
+select app.eq((public.boot()->>'unread')::int, 1, 'mensagem privada nova');
+select app.eq((public.boot()->>'room')::boolean, true, 'novidade na sala');
+select app.eq(public.chat_read()->'messages'->0->>'name', 'Ana', 'sala mostra quem escreveu');
+select app.eq((public.boot()->>'room')::boolean, false, 'abrir a sala marca como lida');
+select app.eq(public.chat_read(app.quem('Ana'))->'messages'->0->>'body', 'Segredo', 'conversa privada chega');
+select app.eq((public.boot()->>'unread')::int, 0, 'abrir a conversa marca como lida');
+select app.eq(jsonb_array_length(public.chat_read(app.quem('Ana'), (select max(id) from public.messages))->'messages'), 0, 'só busca o que é novo');
+select app.como('c@x');
+select app.eq(public.chat_list()::text like '%Segredo%' or public.chat_read(app.quem('Ana'))::text like '%Segredo%' or public.chat_read()::text like '%Segredo%', false, 'terceiro não vê conversa privada');
+select app.como('m@x');
+select app.eq(public.chat_list()::text like '%Segredo%' or public.admin_backup()::text like '%Segredo%', false, 'master não vê conversa de outros, nem na cópia');
+select app.eq((public.boot()->>'pending')::int, 1, 'master vê cadastro pendente');
+select app.eq(public.chat_read(app.quem('Davi'))->'messages'->0->>'body', 'Oi, sou amigo da Ana', 'master lê antes de liberar');
+select public.chat_send('Quem te convidou?', app.quem('Davi'));
+select public.admin_settings('{"payment_info":" pix: teste "}');
+select public.chat_delete((select id from public.messages where body = 'Bom dia, leões'));
+select app.eq((select count(*) from public.audit where action = 'mensagem_apagada'), 1::bigint, 'moderação fica registrada');
+select app.fails('select public.chat_delete((select id from public.messages where body = ''Segredo''))', '%não pode%', 'master não mexe em conversa privada');
+select app.como('d@x');
+select app.eq((public.boot()->>'unread')::int, 1, 'pendente recebe a resposta');
+select app.como('a@x');
+select app.eq(public.boot()->'settings'->>'payment_info', 'pix: teste', 'liberado vê a chave de pagamento');
+select app.eq((public.chat_read(app.quem('Bia'))->>'read_to') is not null, true, 'mostra que a mensagem foi lida');
+select app.eq((select not has_table_privilege('authenticated','public.messages','select') and not has_table_privilege('authenticated','public.chat_reads','select')
+  and not has_function_privilege('anon','public.chat_read(uuid,bigint)','execute') and not has_function_privilege('anon','public.chat_send(text,uuid)','execute')), true, 'chat só pelas funções');
 
 -- cópia e restauração
 select app.eq((select count(*) from app.backups) > 0, true, 'cópia diária automática');
@@ -227,6 +271,7 @@ select app.restart('2027-02-02');
 select app.eq((select string_agg(distinct (public.portfolio(id)->>'equity')::numeric::text, ',') from public.profiles where status = 'approved'), '100000.000000', 'reinício devolve 100 mil a todos');
 select app.eq((select count(*) from public.trades) + (select count(*) from public.payments), 0::bigint, 'reinício limpa operações e taxas');
 select app.eq((select count(*) from public.bios), 1::bigint, 'reinício mantém os perfis');
+select app.eq((select count(*) from public.messages), 3::bigint, 'restaurar e reiniciar mantêm as conversas');
 select app.at('2026-12-22 13:40');
 select app.restart('2026-12-22');
 select app.eq((select end_date from public.settings), '2026-12-31'::date, 'ensaio termina no fim de 2026');

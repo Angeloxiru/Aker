@@ -4,6 +4,20 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+## [0.11.0] 22/12/2026
+
+### Novo
+
+- Chat, com uma sala para todos e conversas privadas entre dois participantes.
+- Quem aguarda liberação conversa com o organizador antes de entrar.
+- O cadastro pergunta quem convidou.
+- A conversa com o organizador mostra a taxa pendente e como pagar.
+- O Início mostra ao master os cadastros que aguardam liberação.
+
+### Mudou
+
+- As fotos são baixadas uma vez e guardadas no aparelho, para gastar menos internet.
+
 ## [0.10.0] 22/12/2026
 
 ### Novo

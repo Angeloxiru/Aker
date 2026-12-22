@@ -16,8 +16,9 @@ import { day } from './lib/format'
 import Feed from './pages/Feed'
 import More from './pages/More'
 import Admin from './pages/Admin'
+import { ChatList, Thread } from './pages/Messages'
 
-const LINKS = [['/', 'Início'], ['/carteira', 'Carteira'], ['/ordem', 'Ordem'], ['/ranking', 'Ranking'], ['/operacoes', 'Operações'], ['/mais', 'Mais']]
+const LINKS = [['/', 'Início'], ['/carteira', 'Carteira'], ['/ordem', 'Ordem'], ['/ranking', 'Ranking'], ['/operacoes', 'Operações'], ['/chat', 'Chat'], ['/mais', 'Mais']]
 
 function MarketStatus({ market, start, today }) {
   const text = today < start ? `Começa em ${day(start)}` : market.open ? `Pregão aberto até ${market.closes_at}` : market.holiday && !market.session ? `Sem pregão: ${market.holiday}` : 'Pregão fechado'
@@ -69,14 +70,14 @@ export default function App() {
     </Routes>
   )
   else if (!boot) page = <Center title={error && 'Não foi possível carregar'}>{error && <>{error} <button className="link" onClick={reload}>Tentar de novo</button></>}</Center>
-  else if (boot.me.status !== 'approved') page = <Waiting me={boot.me} onCheck={reload} />
+  else if (boot.me.status !== 'approved') page = <Waiting me={boot.me} organizer={boot.organizer} onCheck={reload} />
   else page = (
     <div className="shell">
       <header>
         <NavLink to="/" className="brand" aria-label="Torneio Aker, início"><Mark width={58} /><b>Aker</b><small className="version">v{APP_VERSION}</small></NavLink>
         <MarketStatus market={boot.market} start={boot.settings.start_date} today={boot.today} />
       </header>
-      <nav>{LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}</nav>
+      <nav>{LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}{(to === '/chat' ? boot.unread > 0 || boot.room : to === '/mais' && boot.pending > 0) && <i className="dot" role="img" aria-label="há novidades" />}</NavLink>)}</nav>
       <main>
         <Routes>
           <Route path="/" element={<Home boot={boot} />} />
@@ -87,6 +88,8 @@ export default function App() {
           <Route path="/ordem/:ticker?" element={<Order boot={boot} />} />
           <Route path="/ranking" element={<Ranking boot={boot} />} />
           <Route path="/operacoes" element={<Feed boot={boot} />} />
+          <Route path="/chat" element={<ChatList />} />
+          <Route path="/chat/:id" element={<Thread key={pathname} boot={boot} onRead={reload} />} />
           <Route path="/mais" element={<More boot={boot} />} />
           {boot.me.is_master && <Route path="/master" element={<Admin boot={boot} onChange={reload} />} />}
           <Route path="*" element={<Navigate to="/" replace />} />

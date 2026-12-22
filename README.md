@@ -85,6 +85,15 @@ Cada pessoa edita o próprio **perfil**: foto, lema, perfil de investidor, ano e
 
 Os nomes dos prêmios e as perguntas ficam em `src/lib/aker.js`. Uma pergunta nova também precisa entrar em `save_profile`, no banco.
 
+## Chat e cobrança da taxa
+
+- **Sala Todos os leões:** aberta a todos os participantes liberados. Não gera aviso no celular, só uma marca na aba Chat. O master pode apagar mensagens da sala, e isso fica registrado.
+- **Conversas privadas:** entre dois participantes quaisquer. Avisam no celular de quem ligou os avisos. O app não mostra ao master as conversas dos outros, mas quem administra o Supabase tem acesso técnico ao banco.
+- **Quem aguarda liberação** fala só com o organizador. O cadastro também pergunta quem convidou, e a resposta aparece em **Pessoas**.
+- **Taxa:** cadastre a chave Pix em **Painel do master > Ajustes > Como pagar a taxa**. Ela aparece, com os meses pendentes, na conversa entre a pessoa e o organizador. O app não confere o pagamento: marque em **Taxas** quando receber. Não coloque a chave no GitHub.
+
+Limites, para caber no plano grátis: 500 caracteres por mensagem e 60 mensagens por hora por pessoa (20 para quem aguarda liberação). Mensagens da sala e entre participantes são apagadas depois de 90 dias. As conversas com o organizador ficam. O chat não entra na cópia de segurança.
+
 ## Cotações: Yahoo e brapi
 
 Quem consulta as fontes é sempre o servidor. O navegador nunca chama o Yahoo, porque isso é bloqueado e depende de intermediários instáveis.

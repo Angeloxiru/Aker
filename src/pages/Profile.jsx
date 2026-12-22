@@ -24,7 +24,8 @@ export function Profile({ boot }) {
         <div><dt>No torneio</dt><dd>{p.year ? <>{p.year.position}º, <Ret v={p.year.ret} /></> : 'Ainda não começou'}</dd></div>
         <div><dt>Operações</dt><dd>{int(p.trades)}</dd></div><div><dt>Ação do coração</dt><dd>{a.acao || 'Não contou'}</dd></div></dl>}
       <div className="cta row">{mine && <Link className="primary" to="/perfil">{answered.length ? 'Editar perfil' : 'Contar minha história'}</Link>}
-        {p.plays && <Link className="primary" to={mine ? '/carteira' : `/p/${p.id}/carteira`}>Ver carteira</Link>}</div>
+        {p.plays && <Link className="primary" to={mine ? '/carteira' : `/p/${p.id}/carteira`}>Ver carteira</Link>}
+        {!mine && <Link className="primary" to={`/chat/${p.id}`}>Conversar</Link>}</div>
       {p.trophies.length > 0 && <section><h2>Conquistas</h2><ul className="rows">{p.trophies.map((t) => <li key={t.kind + t.period}><div>
         <span><b>{titleOf(t.kind, t.place)}</b><small>{t.kind === 'year' ? `Grande Horizonte de ${t.period.slice(0, 4)}` : `Travessia de ${monthName(t.period)}`}</small></span><span className="end">{t.place}º</span></div></li>)}</ul></section>}
       {answered.length ? <section className="answers">{answered.map(([k, t]) => <div key={k}><h2>{t}</h2><p>{a[k]}</p></div>)}</section>

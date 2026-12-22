@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { fn, rpc, useRpc } from '../lib/api'
 import { addMonths, brl, clampMonth, day, monthName, monthOf, num, stamp } from '../lib/format'
 import { Segments, State, useAction } from '../components/ui'
@@ -31,8 +32,9 @@ export default function Admin({ boot, onChange }) {
         {!d.robot.configured && <p className="notice">O robô de cotações ainda não foi ligado. Veja o passo a passo no README.</p>}
 
         {tab === 'people' && <ul className="rows">{d.users.map((u) => <li key={u.id}><div>
-          <span><b>{u.name}</b><small>{u.email}</small><small>{u.is_master ? 'Master' : u.status === 'pending' ? 'Aguardando liberação' : u.status === 'blocked' ? 'Bloqueado' : `Desde ${day(u.joined_on)}`}{!u.plays && ', não compete'}</small></span>
+          <span><b>{u.name}</b><small>{u.email}</small>{u.invited_by && <small>Convite de {u.invited_by}</small>}<small>{u.is_master ? 'Master' : u.status === 'pending' ? 'Aguardando liberação' : u.status === 'blocked' ? 'Bloqueado' : `Desde ${day(u.joined_on)}`}{!u.plays && ', não compete'}</small></span>
           <span className="end actions">
+            {!u.is_master && u.status !== 'blocked' && <Link className="link" to={`/chat/${u.id}`}>Conversar</Link>}
             {u.status !== 'approved' && <button className="link" disabled={busy} onClick={() => act('admin_set_status', { p_user: u.id, p_status: 'approved' }, `Cadastro de ${u.name} liberado.`)}>Liberar</button>}
             {u.status !== 'blocked' && !u.is_master && <button className="link quiet" disabled={busy} onClick={() => confirm(`Bloquear ${u.name}?`) && act('admin_set_status', { p_user: u.id, p_status: 'blocked' }, 'Acesso bloqueado.')}>Bloquear</button>}
             {!u.is_master && <button className="link quiet" disabled={busy} onClick={() => { const p = prompt(`Senha provisória para ${u.name} (8 caracteres ou mais):`); if (p) run(() => fn('senha', { user_id: u.id, password: p }), 'Senha definida. Avise a pessoa.') }}>Nova senha</button>}
@@ -67,8 +69,9 @@ export default function Admin({ boot, onChange }) {
         {tab === 'rules' && <>
           <h2>Regras</h2>
           <form key={JSON.stringify(s)} onSubmit={(e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target))
-            act('admin_settings', { p: { monthly_fee: num(f.fee), market_open: f.open, market_close: f.close, order_delay_minutes: num(f.delay), min_turnover: num(f.turnover), quote_source: f.source, brapi_monthly: num(f.brapi), prize_requires_payment: f.req === 'on' } }, 'Regras salvas.') }}>
+            act('admin_settings', { p: { monthly_fee: num(f.fee), market_open: f.open, market_close: f.close, order_delay_minutes: num(f.delay), min_turnover: num(f.turnover), payment_info: f.pay, quote_source: f.source, brapi_monthly: num(f.brapi), prize_requires_payment: f.req === 'on' } }, 'Regras salvas.') }}>
             <label>Taxa mensal<input name="fee" inputMode="decimal" required defaultValue={String(s.monthly_fee).replace('.', ',')} /></label>
+            <label>Como pagar a taxa<input name="pay" maxLength={200} defaultValue={s.payment_info ?? ''} placeholder="Chave Pix e nome de quem recebe" /><small>Só quem foi liberado vê. Aparece junto das taxas pendentes, na conversa com você.</small></label>
             <label>Abertura do pregão<input name="open" type="time" required defaultValue={s.market_open.slice(0, 5)} /></label>
             <label>Fim do pregão<input name="close" type="time" required defaultValue={s.market_close.slice(0, 5)} /><small>Muda com o horário de verão dos Estados Unidos.</small></label>
             <label>Espera mínima da ordem, em minutos<input name="delay" type="number" min="0" max="120" required defaultValue={s.order_delay_minutes} /></label>

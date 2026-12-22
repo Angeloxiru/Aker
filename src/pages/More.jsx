@@ -8,7 +8,7 @@ import { APP_BUILD, APP_VERSION } from '../lib/updates'
 
 const PUSH_TEXT = {
   on: 'Ligados neste aparelho.',
-  off: 'Receba quando uma ordem executar, quando o mês fechar e quando houver taxa pendente.',
+  off: 'Receba quando uma ordem executar, quando o mês fechar e quando houver taxa pendente ou mensagem.',
   denied: 'Os avisos estão bloqueados. Libere as notificações do Aker nas configurações do celular ou do navegador.',
   ios: 'No iPhone, primeiro instale o app: no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra por lá e volte aqui.',
   none: 'Este navegador não oferece avisos. Instale o app pelo Chrome ou pelo Safari.'
@@ -29,10 +29,10 @@ function Notifications({ boot }) {
 
 const ACTIONS = { ajuste_caixa: 'Ajuste de caixa', operacao_anulada: 'Operação anulada', evento_lancado: 'Provento lançado', evento_desfeito: 'Provento desfeito', regras_alteradas: 'Regras alteradas',
   ativo_alterado: 'Ação liberada ou suspensa', feriado_salvo: 'Dia sem pregão incluído', feriado_removido: 'Dia sem pregão removido', mes_fechado: 'Mês fechado', ano_fechado: 'Ano fechado',
-  torneio_reiniciado: 'Torneio reiniciado', copia_restaurada: 'Cópia restaurada', perfil_limpo: 'Perfil limpo' }
+  torneio_reiniciado: 'Torneio reiniciado', copia_restaurada: 'Cópia restaurada', perfil_limpo: 'Perfil limpo', mensagem_apagada: 'Mensagem da sala apagada' }
 const FIELDS = { monthly_fee: 'taxa mensal', market_open: 'abertura', market_close: 'fechamento', order_delay_minutes: 'espera da ordem', min_turnover: 'volume mínimo',
-  quote_source: 'fonte de cotações', brapi_monthly: 'cota da brapi', prize_requires_payment: 'prêmio exige taxa', data_ex: 'data ex', periodo: 'período', copia_de: 'cópia de', operacao: 'operação', inicio: 'início', ativo: 'ação', mes: 'mês' }
-const plain = (v) => (v === true ? 'sim' : v === false ? 'não' : String(v))
+  quote_source: 'fonte de cotações', brapi_monthly: 'cota da brapi', payment_info: 'dados para pagamento', prize_requires_payment: 'prêmio exige taxa', data_ex: 'data ex', periodo: 'período', copia_de: 'cópia de', operacao: 'operação', inicio: 'início', ativo: 'ação', mes: 'mês' }
+const plain = (v) => (v === null ? 'vazio' : v === true ? 'sim' : v === false ? 'não' : String(v))
 function Decisions() {
   const q = useRpc('audit_log')
   return (
@@ -61,7 +61,8 @@ export default function More({ boot }) {
     <>
       <section><h1>{me.name}</h1>
         <div className="cta row"><Link className="primary" to="/perfil">Editar perfil</Link><button className="primary" onClick={leave}>Sair da conta</button></div></section>
-      {me.is_master && <section><h1>Organização</h1><Link className="primary" to="/master">Abrir painel do master</Link></section>}
+      {!me.is_master && boot.organizer && <section><h1>Organizador</h1><p>Tire dúvidas e avise quando pagar a taxa.</p><Link className="primary" to={`/chat/${boot.organizer}`}>Falar com o organizador</Link></section>}
+      {me.is_master && <section><h1>Organização</h1><Link className="primary" to="/master">Abrir painel do master{boot.pending > 0 && ` (${boot.pending})`}</Link></section>}
       <Notifications boot={boot} />
       <section className="prose">
         <h1>Regras</h1>
@@ -79,7 +80,7 @@ export default function More({ boot }) {
         <p>Quem entra no meio do ano paga também os meses anteriores, desde o início. Sem isso, não concorre a prêmio. O valor de meses já fechados vai para o acumulado do ano.</p>
         <p>Em caso de empate, os prêmios das posições empatadas são somados e divididos.</p>
         <h2>Transparência</h2>
-        <p>Todos podem ver as carteiras, as operações de todos e as decisões do master.</p>
+        <p>Todos podem ver as carteiras, as operações de todos e as decisões do master. No chat, a sala é de todos e as conversas são privadas entre as duas pessoas.</p>
       </section>
       <Decisions />
       <section><h1>Senha</h1>
