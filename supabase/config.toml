@@ -1,0 +1,14 @@
+project_id = "aker"
+
+# O robô se autentica por segredo próprio (cabeçalho x-robot-secret).
+[functions.robo]
+verify_jwt = false
+entrypoint = "./functions/robo/index.js"
+
+[functions.cotacao]
+verify_jwt = true
+entrypoint = "./functions/cotacao/index.js"
+
+[functions.senha]
+verify_jwt = true
+entrypoint = "./functions/senha/index.js"

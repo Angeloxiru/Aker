@@ -1,0 +1,135 @@
+\set QUIET on
+set client_min_messages = warning;
+-- relógio controlado só no teste
+create table app.clock(t timestamptz); insert into app.clock values (now());
+create or replace function app.now() returns timestamptz language sql volatile as $$ select t from app.clock $$;
+create function app.at(p text) returns void language sql as $$ update app.clock set t = (p || ' America/Sao_Paulo')::timestamptz $$;
+create function app.eq(a anyelement, b anyelement, msg text) returns void language plpgsql as $$
+begin if a is distinct from b then raise exception 'FALHOU %: obtido %, esperado %', msg, a, b; end if; raise info 'ok  %', msg; end $$;
+create function app.fails(q text, pat text, msg text) returns void language plpgsql as $$
+begin begin execute q; exception when others then
+  if sqlerrm like pat then raise info 'ok  %', msg; return; end if; raise exception 'FALHOU %: %', msg, sqlerrm; end;
+  raise exception 'FALHOU %: deveria recusar', msg; end $$;
+create function app.ts(p text) returns numeric language sql as $$ select extract(epoch from (p || ' America/Sao_Paulo')::timestamptz) $$;
+-- robô alimenta uma cotação com ticks [[hora, preço]]
+create function app.robo(p_t text, d text, ticks jsonb) returns void language plpgsql as $$
+declare l jsonb := ticks->-1; begin
+  perform public.robot_ingest(jsonb_build_object('quotes', jsonb_build_array(jsonb_build_object('ticker', p_t, 'name', p_t,
+    'price', l->1, 'prev_close', 10, 'market_time', app.ts(d || ' ' || (l->>0)),
+    'ticks', (select jsonb_agg(jsonb_build_array(app.ts(d || ' ' || (x->>0)), x->1)) from jsonb_array_elements(ticks) x)))));
+end $$;
+create function app.como(p text) returns void language sql as $$ select set_config('test.uid', (select id::text from auth.users where email = p), false) $$;
+
+select app.at('2026-12-28 10:00');
+insert into auth.users(email, raw_user_meta_data) values ('m@x','{"name":"Mestre"}'),('a@x','{"name":"Ana"}'),('b@x','{"name":"Bia"}'),('c@x','{"name":"Caio"}'),('d@x','{"name":"Davi"}');
+select app.promote_master('m@x', false);
+select app.como('a@x');
+select app.fails('select public.portfolio(auth.uid())', '%não liberado%', 'pendente não vê nada');
+select app.fails('select public.admin_overview(''2027-01-01'')', '%não liberado%', 'pendente não administra');
+select app.como('m@x');
+select public.admin_set_status(id, 'approved') from public.profiles where name in ('Ana','Bia','Caio');
+select app.eq((select joined_on from public.profiles where name='Ana'), '2027-01-01'::date, 'liberado antes do início entra em 01/01');
+select public.admin_set_payment(id, '2027-01-01', true) from public.profiles where name in ('Ana','Bia','Caio');
+select app.como('a@x');
+select app.fails('select public.admin_overview(''2027-01-01'')', '%master%', 'participante não administra');
+select app.eq((public.portfolio(auth.uid())->>'equity')::numeric, 100000::numeric, 'capital inicial 100 mil');
+
+-- 04/01/2027: primeiro pregão
+select app.at('2027-01-04 09:59');
+select app.robo('PETR4','2027-01-04','[]'::jsonb || '[["09:58",10]]');
+select app.fails($$select public.place_order('PETR4','buy','market',100)$$, '%Pregão fechado%', 'recusa antes da abertura');
+select app.at('2027-01-04 14:00:10');
+select app.robo('PETR4','2027-01-04','[["13:44",10],["13:45",10]]');
+select app.eq((select price from public.quotes where ticker='PETR4'), 10::numeric(14,4), 'tela atrasada mostra 10');
+-- Ana viu em tempo real que PETR4 foi a 11 e envia a compra
+select public.place_order('PETR4','buy','market',1000);
+select app.fails($$select public.place_order('PETR4','buy','market',9100)$$, '%Caixa insuficiente%', 'conta ordens abertas no caixa');
+select app.fails($$select public.place_order('PETR4','sell','market',1)$$, '%0 ações livres%', 'não vende o que não tem');
+select app.fails($$select public.cancel_order((select max(id) from public.orders))$$, '%não pode ser cancelada%', 'ordem a mercado não cancela');
+select app.at('2027-01-04 14:10');
+select app.robo('PETR4','2027-01-04','[["13:50",10],["13:55",10]]');
+select app.eq((select status from public.orders where id=1), 'open', 'preço anterior ao envio não executa');
+select app.at('2027-01-04 14:20');
+select app.robo('PETR4','2027-01-04','[["14:00",10],["14:01",11],["14:02",11.2]]');
+select app.eq((select price from public.trades where order_id=1), 11::numeric(14,4), 'ANTI-ANTECIPAÇÃO: executa a 11, não a 10');
+select app.eq((public.portfolio(auth.uid())->>'cash')::numeric, 89000::numeric, 'caixa após compra');
+
+-- espera mínima de 15 min mesmo com fonte em tempo real
+select app.como('b@x');
+select public.place_order('PETR4','buy','market',100);
+select app.at('2027-01-04 14:25'); select app.robo('PETR4','2027-01-04','[["14:24",11]]');
+select app.eq((select status from public.orders where id=2), 'open', 'ordem espera 15 minutos');
+select app.at('2027-01-04 14:36'); select app.robo('PETR4','2027-01-04','[["14:35",12]]');
+select app.eq((select price from public.trades where order_id=2), 11::numeric(14,4), 'usa o primeiro preço após o envio');
+
+-- limite + cancelamento não dá opção grátis
+select public.place_order('PETR4','buy','limit',100,10.50);
+select app.at('2027-01-04 15:00'); select public.cancel_order(3);
+select app.at('2027-01-04 15:16'); select app.robo('PETR4','2027-01-04','[["14:50",10.40],["14:55",13]]');
+select app.eq((select price from public.trades where order_id=3), 10.40::numeric(14,4), 'cancelar não desfaz preço já formado');
+select public.place_order('PETR4','buy','limit',100,10);
+select app.at('2027-01-04 15:20'); select public.cancel_order(4);
+select app.at('2027-01-04 15:40'); select app.robo('PETR4','2027-01-04','[["15:21",9.50]]');
+select app.eq((select status from public.orders where id=4), 'canceled', 'preço após o cancelamento não executa');
+-- limite não executa no preço da tela se o mercado real já subiu
+select public.place_order('PETR4','buy','limit',100,12);
+select app.at('2027-01-04 16:00'); select app.robo('PETR4','2027-01-04','[["15:39",11],["15:41",13]]');
+select app.eq((select status from public.orders where id=5), 'open', 'limite ignora preço defasado');
+select public.cancel_order(5);
+
+-- execução parcial quando o preço sobe
+select app.como('c@x');
+select public.place_order('PETR4','buy','market',7600);
+select app.at('2027-01-04 16:16'); select app.robo('PETR4','2027-01-04','[["16:01",20]]');
+select app.eq((select qty from public.trades where order_id=6), 5000, 'compra ajustada ao caixa');
+select app.eq((public.portfolio(auth.uid())->>'cash')::numeric, 0::numeric, 'caixa nunca negativo');
+
+-- sem negócio após o envio: expira no dia seguinte
+select app.at('2027-01-04 17:54'); select public.place_order('PETR4','sell','market',10);
+select app.fails($$select public.robot_ingest('{"quotes":[{"ticker":"HGLG12","price":1,"market_time":1}]}')$$, '%check%', 'ativo fora do padrão é recusado');
+select app.at('2027-01-05 08:00'); select public.robot_ingest('{}');
+select app.eq((select status from public.orders where id=7), 'expired', 'ordem sem preço expira');
+
+-- CDI sobre o caixa parado
+select public.robot_ingest('{"cdi":[{"date":"2027-01-04","rate":0.05}]}');
+select app.eq((select amount from public.ledger l join public.profiles p on p.id=user_id where kind='cdi' and name='Ana'), 44.5::numeric(18,6), 'CDI de 0,05% sobre 89.000');
+select public.robot_ingest('{"cdi":[{"date":"2027-01-04","rate":0.05}]}');
+select app.eq((select count(*) from public.ledger where kind='cdi'), 3::bigint, 'CDI não duplica e pula quem está sem caixa');
+
+-- provento e desdobramento
+select public.robot_ingest('{"events":[{"ticker":"PETR4","ex_date":"2027-01-05","kind":"provento","value":0.5},{"ticker":"PETR4","ex_date":"2027-01-05","kind":"split","value":2}]}');
+select app.eq((select amount from public.ledger l join public.profiles p on p.id=user_id where kind='provento' and name='Ana'), 500::numeric(18,6), 'provento sobre 1000 ações');
+select app.eq((select qty from public.positions po join public.profiles p on p.id=user_id where name='Ana'), 2000, 'desdobramento 1:2');
+select app.eq((select avg_cost from public.positions po join public.profiles p on p.id=user_id where name='Ana'), 5.5::numeric(16,6), 'custo médio ajustado');
+select app.at('2027-01-05 10:30'); select app.robo('PETR4','2027-01-05','[["10:15",6]]');
+select app.eq(app.equity((select id from public.profiles where name='Ana'), '2027-01-05'), 101544.5::numeric, 'patrimônio = caixa + CDI + provento + ações');
+
+-- permissões reais do banco
+select app.eq(has_function_privilege('anon','public.portfolio(uuid)','execute'), false, 'anônimo sem acesso');
+select app.eq(has_function_privilege('authenticated','public.robot_ingest(jsonb)','execute'), false, 'participante não chama o robô');
+select app.eq(has_table_privilege('authenticated','public.orders','select,insert,update,delete'), false, 'participante sem acesso direto às tabelas');
+select app.eq(has_schema_privilege('authenticated','app','usage'), false, 'esquema interno fechado');
+
+-- fechamento de janeiro
+select app.como('m@x');
+select app.fails($$select public.admin_close('month','2027-01-01')$$, '%ainda não terminou%', 'não fecha mês em curso');
+select app.at('2027-02-02 09:00');
+select app.fails($$select public.admin_close('month','2027-01-01')$$, '%Aguardando o CDI%', 'espera o último CDI');
+select public.robot_ingest('{"cdi":[{"date":"2027-01-29","rate":0.05},{"date":"2027-02-01","rate":0.05}]}');
+select public.ranking('month','2027-01-01');
+select public.admin_close('month','2027-01-01');
+select app.eq((select string_agg(name||':'||prize, ' ' order by position) from public.results join public.profiles p on p.id=user_id where kind='month'),
+  'Ana:15.00 Bia:7.50 Caio:3.00', 'prêmios 50/25/10 sobre R$ 30');
+select app.eq(app.year_pool(), 4.50::numeric, '15% ficam para o ano');
+select app.fails($$select public.admin_set_payment((select id from public.profiles where name='Ana'),'2027-01-01',false)$$, '%já fechado%', 'mês fechado não muda');
+
+-- atrasado e só rentabilidade do mês
+select public.admin_set_status((select id from public.profiles where name='Davi'), 'approved');
+select app.eq((select ret from app.returns('2027-02-01','2027-02-28') where name='Davi'), 0::numeric, 'atrasado parte de 100 mil');
+select app.eq((select equity_start from app.returns('2027-02-01','2027-02-28') where name='Caio'), app.equity((select id from public.profiles where name='Caio'),'2027-01-31'), 'mês novo começa do patrimônio anterior');
+select app.eq((select prize from app.standings('month','2027-02-01',100) limit 1), 0::numeric, 'quem não pagou não leva prêmio');
+update public.settings set prize_requires_payment = false;
+select app.eq((select sum(prize) from app.standings('month','2027-02-01',100)), 85::numeric, 'prêmios do mês somam 85%');
+delete from public.ledger; delete from public.trades; insert into public.ledger(user_id,date,kind,amount) select id,'2027-01-01','aporte',100000 from public.profiles where name in ('Ana','Bia','Caio');
+select app.eq((select string_agg(prize::text,' ' order by name) from app.standings('month','2027-02-01',100) where name<>'Davi'), '28.33 28.33 28.33', 'empate divide os prêmios');
+\echo TODOS OS TESTES PASSARAM

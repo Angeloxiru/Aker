@@ -1,0 +1,53 @@
+import { useState } from 'react'
+import { supabase } from '../lib/api'
+import { Mark, useAction } from '../components/ui'
+
+const ERRORS = {
+  'Invalid login credentials': 'E-mail ou senha incorretos.',
+  'User already registered': 'Este e-mail já tem cadastro. Use Entrar.',
+  'Email not confirmed': 'Confirme seu e-mail pelo link que você recebeu.'
+}
+const check = ({ data, error }) => { if (error) throw new Error(ERRORS[error.message] || error.message); return data }
+
+export default function Auth() {
+  const [signup, setSignup] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [busy, run] = useAction()
+  const submit = (e) => {
+    e.preventDefault()
+    const f = Object.fromEntries(new FormData(e.target))
+    run(async () => {
+      if (!signup) return check(await supabase.auth.signInWithPassword({ email: f.email, password: f.password }))
+      const data = check(await supabase.auth.signUp({ email: f.email, password: f.password, options: { data: { name: f.name.trim() } } }))
+      if (!data.session) setSent(true)
+    })
+  }
+  return (
+    <div className="gate">
+      <Mark width={210} />
+      <h1>Torneio Aker</h1>
+      <p className="motto">Entre o ontem e o amanhã.</p>
+      {sent ? <p>Enviamos um link para o seu e-mail. Confirme e volte para entrar.</p> : (
+        <form onSubmit={submit}>
+          {signup && <label>Nome<input name="name" required minLength={2} maxLength={40} autoComplete="name" /></label>}
+          <label>E-mail<input name="email" type="email" required autoComplete="email" /></label>
+          <label>Senha<input name="password" type="password" required minLength={signup ? 8 : 1} autoComplete={signup ? 'new-password' : 'current-password'} />
+            {signup && <small>Pelo menos 8 caracteres.</small>}</label>
+          <button className="primary" disabled={busy}>{signup ? 'Criar cadastro' : 'Entrar'}</button>
+        </form>
+      )}
+      <button className="link" onClick={() => { setSignup(!signup); setSent(false) }}>{signup ? 'Já tenho cadastro' : 'Quero participar'}</button>
+      {!signup && <p className="muted small">Esqueceu a senha? Peça uma nova ao organizador.</p>}
+    </div>
+  )
+}
+
+export const Waiting = ({ me, onCheck }) => (
+  <div className="gate">
+    <Mark width={210} />
+    <h1>{me.status === 'blocked' ? 'Acesso bloqueado' : `Olá, ${me.name}`}</h1>
+    <p>{me.status === 'blocked' ? 'Fale com o organizador do torneio.' : 'Seu cadastro foi recebido. O organizador vai liberar sua entrada.'}</p>
+    {me.status === 'pending' && <button className="primary" onClick={onCheck}>Verificar liberação</button>}
+    <button className="link" onClick={() => supabase.auth.signOut()}>Sair</button>
+  </div>
+)
