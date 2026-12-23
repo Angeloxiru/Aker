@@ -4,6 +4,12 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+## [0.14.1] 23/12/2026
+
+### Alterado
+
+- Todas as ações da B3 podem ser compradas, sem volume mínimo por dia.
+
 ## [0.14.0] 23/12/2026
 
 ### Novo

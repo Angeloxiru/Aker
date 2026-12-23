@@ -88,7 +88,7 @@ export default function Admin({ boot, onChange }) {
             <label>Abertura do pregão<input name="open" type="time" required defaultValue={s.market_open.slice(0, 5)} /></label>
             <label>Fim do pregão<input name="close" type="time" required defaultValue={s.market_close.slice(0, 5)} /><small>Muda com o horário de verão dos Estados Unidos.</small></label>
             <label>Espera mínima da ordem, em minutos<input name="delay" type="number" min="0" max="120" required defaultValue={s.order_delay_minutes} /></label>
-            <label>Volume mínimo por dia<input name="turnover" inputMode="decimal" required defaultValue={String(s.min_turnover).replace('.', ',')} /><small>Em reais. Vale para comprar ações fora da lista liberada.</small></label>
+            <label>Volume mínimo por dia<input name="turnover" inputMode="decimal" required defaultValue={String(s.min_turnover).replace('.', ',')} /><small>Em reais. Vale para comprar ações fora da lista liberada. Com 0, todas são liberadas.</small></label>
             <label>Fonte principal de cotações<select name="source" defaultValue={s.quote_source}><option value="yahoo">Yahoo</option><option value="brapi">brapi</option></select><small>A outra entra sozinha se a principal falhar. A brapi exige token.</small></label>
             <label>Consultas da brapi por mês<input name="brapi" type="number" min="0" required defaultValue={s.brapi_monthly} /><small>Usadas neste mês: {d.robot.brapi_month}. Copie o limite do seu plano.</small></label>
             <label className="check"><span>Só quem pagou a taxa recebe prêmio</span><input name="req" type="checkbox" defaultChecked={s.prize_requires_payment} /></label>

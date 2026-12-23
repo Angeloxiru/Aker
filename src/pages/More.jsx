@@ -72,7 +72,7 @@ export default function More({ boot, onChange }) {
         <h2>O torneio</h2>
         <p>De {boot.rehearsal ? '01/01/2027 a 31/12/2027' : `${day(s.start_date)} a ${day(s.end_date)}`}. Cada participante começa com {brl(s.initial_capital)} fictícios, mesmo quem entra depois. O dinheiro parado rende CDI. Dividendos e JCP entram sozinhos no caixa.</p>
         <h2>O que dá para operar</h2>
-        <p>Só ações da B3, incluindo units. Lote de uma ação, sem corretagem. O pregão vai das {m.opens_at} às {m.closes_at}, em dias úteis da bolsa. Fora desse horário, a ordem fica agendada para a próxima abertura. Ações fora da lista inicial precisam negociar pelo menos {brl(s.min_turnover)} por dia para serem compradas.</p>
+        <p>Só ações da B3, incluindo units. Lote de uma ação, sem corretagem. O pregão vai das {m.opens_at} às {m.closes_at}, em dias úteis da bolsa. Fora desse horário, a ordem fica agendada para a próxima abertura.{s.min_turnover > 0 && ` Ações fora da lista inicial precisam negociar pelo menos ${brl(s.min_turnover)} por dia para serem compradas.`}</p>
         <h2>Ninguém compra o passado</h2>
         <p>As cotações do app chegam com atraso. Por isso a ordem nunca usa o preço da tela: ela sai pelo primeiro preço que a bolsa formar depois do envio. Se a ação já subiu na bolsa, você compra pelo preço que já subiu.</p>
         <p>Ordem agendada pode ser cancelada até a abertura. Durante o pregão, ordem a mercado não pode ser cancelada. Ordem com limite pode, mas o cancelamento não desfaz um preço que já tinha sido atingido.</p>

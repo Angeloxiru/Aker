@@ -432,4 +432,13 @@ select app.eq((select note from public.orders where user_id = app.quem('Ana') an
 select app.at('2027-01-04 11:05'); select public.robot_ingest('{}');
 select app.eq((select string_agg(ticker || ' ' || status, ', ' order by ticker) from public.orders where user_id = app.quem('Caio')), 'ITUB4 open, PETR4 filled', 'ação sem negócio não trava as outras');
 select app.eq((select qty from public.positions where user_id = app.quem('Caio')), 100, 'sem redução quando cabe no caixa');
+
+-- sem volume mínimo, toda ação é liberada
+select app.como('b@x');
+insert into public.assets(ticker, name, active, vetted, turnover) values ('ZZZZ3','Pouco negociada',true,false,null);
+insert into public.quotes(ticker, price, market_time, fetched_at) values ('ZZZZ3', 5, app.now(), app.now());
+select app.fails($$select public.place_order('ZZZZ3','buy','market',1)$$, '%negocia pouco%', 'com volume mínimo, barra');
+select app.como('m@x'); select public.admin_settings('{"min_turnover":0}'); select app.como('b@x');
+select app.eq((select (x->>'blocked')::boolean from jsonb_array_elements(public.list_assets()) x where x->>'ticker' = 'ZZZZ3'), false, 'com zero, aparece liberada');
+select app.eq(public.place_order('ZZZZ3','buy','market',1) > 0, true, 'e compra');
 \echo TODOS OS TESTES PASSARAM

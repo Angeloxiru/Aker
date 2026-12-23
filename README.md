@@ -25,7 +25,7 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 | Período | 01/01/2027 a 31/12/2027. O primeiro pregão é 04/01/2027 |
 | Capital | R$ 100.000,00 fictícios para cada um, inclusive quem entra depois |
 | Ativos | Só ações da B3 e units. FIIs, ETFs e BDRs não entram |
-| Volume mínimo | Ação fora da lista inicial só pode ser comprada se negociar R$ 5 milhões por dia (mediana do último mês). O master pode mudar o valor ou liberar uma ação |
+| Volume mínimo | Nenhum: todas as ações da B3 podem ser compradas. Em **Ajustes**, o master pode voltar a exigir um volume por dia (0 desliga). Numa instalação nova, o valor inicial é R$ 5 milhões |
 | Caixa | Rende o CDI diário divulgado pelo Banco Central |
 | Horário | Com o pregão fechado, a ordem fica agendada para a próxima abertura |
 | Visibilidade | Todos veem as carteiras, as operações e as decisões do master, sem poder alterar |
