@@ -30,7 +30,9 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 | Horário | Com o pregão fechado, a ordem fica agendada para a próxima abertura |
 | Visibilidade | Todos veem as carteiras, as operações e as decisões do master, sem poder alterar |
 | Entrada | A pessoa se cadastra e o master libera. Quem entra depois paga também os meses anteriores |
-| Taxa | R$ 10,00 por mês |
+| Taxa | R$ 10,00 por mês, para quem quer concorrer |
+| Treino | Grátis. Mesmas regras, mas fora da classificação e sem prêmio |
+| Ensaio | De 22 a 31/12/2026: sem cobrança, sem prêmio, e tudo é zerado no fim |
 | Prêmio do mês | 50%, 25% e 10% do arrecadado, pela rentabilidade só daquele mês. 15% ficam para o ano |
 | Prêmio do ano | 50%, 20%, 15%, 10% e 5% do acumulado, pela rentabilidade desde a entrada |
 
@@ -39,6 +41,9 @@ Taxa e prêmios:
 - Só quem pagou a taxa do mês recebe o prêmio do mês. O prêmio do ano exige os 12 meses pagos.
 - Quem entra no meio do ano paga o ano inteiro, inclusive os meses anteriores à entrada. Até lá, não concorre a prêmio.
 - Pagamento feito depois que o mês fechou vai inteiro para o acumulado do ano, pois o prêmio daquele mês já foi definido.
+- Cada pessoa escolhe em **Início** ou **Mais** se quer concorrer ou só treinar, e pode mudar quando quiser. Quem treina não recebe cobrança. Um mês já pago continua na disputa.
+- Quem escolheu concorrer e ainda não pagou aparece na classificação como "sem taxa paga" e não recebe prêmio.
+- Marcar um pagamento coloca a pessoa na disputa.
 - O master também compete.
 
 Definições adotadas no código:
@@ -72,7 +77,7 @@ Exemplo: às 14:00 a tela mostra R$ 10, mas a ação já está em R$ 11 na bolsa
 
 ## Início, prêmios e perfis
 
-**Início** conta a lenda de Aker e explica o torneio. Quem não tem cadastro vê a mesma história antes de entrar. Sem conta, só ficam visíveis as regras: datas, capital, taxa e divisão dos prêmios. Nomes, carteiras e perfis exigem cadastro liberado.
+**Início** mostra o dia do torneio: sua posição, a distância para o próximo colocado, quem subiu e caiu no último pregão, as últimas operações e o que falta fazer. A lenda de Aker fica em **Mais** e é a primeira tela de quem não tem cadastro. Sem conta, só ficam visíveis as regras: datas, capital, taxa e divisão dos prêmios. Nomes, carteiras e perfis exigem cadastro liberado.
 
 | Colocação | Prêmio da Travessia (mês) | Grande Horizonte (ano) |
 | --- | --- | --- |
@@ -91,7 +96,7 @@ Os nomes dos prêmios e as perguntas ficam em `src/lib/aker.js`. Uma pergunta no
 - **Sala Todos os leões:** aberta a todos os participantes liberados. Não gera aviso no celular, só uma marca na aba Chat. O master pode apagar mensagens da sala, e isso fica registrado.
 - **Conversas privadas:** entre dois participantes quaisquer. Avisam no celular de quem ligou os avisos. O app não mostra ao master as conversas dos outros, mas quem administra o Supabase tem acesso técnico ao banco.
 - **Quem aguarda liberação** fala só com o organizador. O cadastro também pergunta quem convidou, e a resposta aparece em **Pessoas**.
-- **Taxa:** cadastre a chave Pix em **Painel do master > Ajustes > Como pagar a taxa**. Ela aparece, com os meses pendentes, na conversa entre a pessoa e o organizador. O app não confere o pagamento: marque em **Taxas** quando receber. Não coloque a chave no GitHub.
+- **Taxa:** cadastre a **Chave Pix** e a **Orientação para pagar** em **Painel do master > Ajustes**. Elas aparecem, com os meses pendentes, no Início e na conversa entre a pessoa e o organizador. O app não confere o pagamento: marque em **Taxas** quando receber. Não coloque a chave no GitHub.
 
 Limites, para caber no plano grátis: 500 caracteres por mensagem e 60 mensagens por hora por pessoa (20 para quem aguarda liberação). Mensagens da sala e entre participantes são apagadas depois de 90 dias. As conversas com o organizador ficam. O chat não entra na cópia de segurança.
 

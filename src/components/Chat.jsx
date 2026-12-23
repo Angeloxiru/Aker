@@ -36,7 +36,7 @@ export default function Chat({ user = null, me, settings: s, onRead, onInfo }) {
 
   const send = (e) => { e.preventDefault(); run(async () => { await rpc('chat_send', { p_body: text, p_with: user }); setText(''); await reload() }) }
   const remove = (m) => confirm('Apagar esta mensagem?') && run(async () => { await rpc('chat_delete', { p_id: m.id }); setList((l) => l.filter((x) => x.id !== m.id)) })
-  const due = s && d.owed.length > 0, months = d.owed.map(monthName).join(', '), total = due && brl(s.monthly_fee * d.owed.length), pay = s?.payment_info
+  const due = s && d.owed.length > 0, months = d.owed.map(monthName).join(', '), total = due && brl(s.monthly_fee * d.owed.length), pay = [s?.pix_key && `Pix ${s.pix_key}`, s?.payment_info].filter(Boolean).join(', ')
   const draft = () => (d.master ? `Paguei ${total}, referente a ${months}.`
     : `Oi, ${d.name.split(' ')[0]}! Falta a taxa de ${months}: ${total}.${pay ? ` Para pagar: ${pay}.` : ''} Depois me avise por aqui.`).slice(0, MAX)
   return (

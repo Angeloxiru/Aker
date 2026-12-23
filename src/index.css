@@ -110,3 +110,8 @@ blockquote { margin: 0 0 8px; font: 300 1.5rem/1.35 'Josefin Sans', sans-serif; 
   dl { grid-template-columns: repeat(4, 1fr); } .shell nav + main .legend { padding: 0; } .install { bottom: 0; } .toast { bottom: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.paths { display: grid; gap: 12px; margin: 12px 0; } .paths > div { border: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; } .paths .on { border-color: var(--sun); } .paths p { margin: 0 0 8px; } .paths .primary { margin-top: auto; }
+.paths h3, .step h3 { font-size: 1.0625rem; font-weight: 550; margin: 0 0 8px; } .step { border-top: 1px solid var(--line); padding: 16px 0 12px; } .step h3 i { font: 300 1.5rem/1 'Josefin Sans', sans-serif; color: var(--sun-ink); margin-right: 12px; }
+.how { padding-left: 20px; margin: 0 0 16px; } .how li { margin-bottom: 8px; } .how b { font-weight: 550; } .pix { display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 1px solid var(--sun); padding: 10px 14px; } .pix span { min-width: 0; overflow-wrap: anywhere; user-select: all; } .pix small { display: block; color: var(--soft); user-select: none; }
+@media (min-width: 640px) { .paths { grid-template-columns: 1fr 1fr; } .today { grid-template-columns: repeat(4, 1fr); } }

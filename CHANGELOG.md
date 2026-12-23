@@ -9,9 +9,14 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 ### Novo
 
 - Ordens com o mercado fechado: ficam agendadas e executam na próxima abertura. Podem ser canceladas até lá.
+- Início com o dia do torneio: quem subiu e caiu, distância para o próximo colocado, últimas operações, Ibovespa, CDI e dias que faltam.
+- Escolha entre concorrer aos prêmios ou só treinar, de graça. Quem treina fica fora da classificação e não é cobrado.
+- Passos para quem chega: escolher como jogar, pagar com a chave Pix para copiar e fazer a primeira compra.
+- Aviso de ensaio até 31/12/2026, sem cobrança e sem prêmio.
 
 ### Mudou
 
+- A lenda saiu do Início e fica em Mais.
 - Com o pregão fechado, o topo mostra quando ele abre.
 - Desdobramento ou grupamento cancela também ordens a mercado ainda abertas.
 

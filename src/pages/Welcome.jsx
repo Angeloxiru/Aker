@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { rpc } from '../lib/api'
 import { APP_VERSION } from '../lib/updates'
+import { Rehearsal } from '../components/Path'
 import { HowItWorks, opensOn, Story } from '../components/Legend'
 
 // Mostrado enquanto as regras reais não chegam do banco.
@@ -18,8 +19,9 @@ export default function Welcome() {
         <p className="motto">Entre o ontem e o amanhã.</p>
         <div className="cta"><Link className="primary" to="/cadastro">Quero participar</Link><Link className="link" to="/entrar">Já tenho cadastro</Link></div>
       </Story>
+      {rules.rehearsal && <section className="legend"><Rehearsal /></section>}
       <HowItWorks rules={rules} />
-      <section className="legend last"><h2>O horizonte está aberto</h2><p>{opensOn(rules)}. Faça seu cadastro e o organizador libera a sua entrada.</p>
+      <section className="legend last"><h2>O horizonte está aberto</h2><p>{rules.rehearsal ? 'O torneio oficial vai de 01/01/2027 a 31/12/2027' : opensOn(rules)}. Faça seu cadastro e o organizador libera a sua entrada.</p>
         <div className="cta"><Link className="primary" to="/cadastro">Quero participar</Link><Link className="link" to="/entrar">Já tenho cadastro</Link></div><p className="version">Versão {APP_VERSION}</p></section>
     </main>
   )

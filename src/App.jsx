@@ -7,7 +7,7 @@ import { Mark, toast, Toaster } from './components/ui'
 import InstallPrompt from './components/InstallPrompt'
 import Auth, { Waiting } from './pages/Auth'
 import Welcome from './pages/Welcome'
-import Home from './pages/Home'
+import Home, { Lore } from './pages/Home'
 import { EditProfile, Profile } from './pages/Profile'
 import Portfolio from './pages/Portfolio'
 import Order from './pages/Order'
@@ -80,7 +80,7 @@ export default function App() {
       <nav>{LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}{(to === '/chat' ? boot.unread > 0 || boot.room : to === '/mais' && boot.pending > 0) && <i className="dot" role="img" aria-label="há novidades" />}</NavLink>)}</nav>
       <main>
         <Routes>
-          <Route path="/" element={<Home boot={boot} />} />
+          <Route path="/" element={<Home boot={boot} onChange={reload} />} />
           <Route path="/carteira" element={<Portfolio boot={boot} />} />
           <Route path="/p/:id" element={<Profile key={pathname} boot={boot} />} />
           <Route path="/p/:id/carteira" element={<Portfolio boot={boot} />} />
@@ -90,7 +90,8 @@ export default function App() {
           <Route path="/operacoes" element={<Feed boot={boot} />} />
           <Route path="/chat" element={<ChatList />} />
           <Route path="/chat/:id" element={<Thread key={pathname} boot={boot} onRead={reload} />} />
-          <Route path="/mais" element={<More boot={boot} />} />
+          <Route path="/lenda" element={<Lore boot={boot} />} />
+          <Route path="/mais" element={<More boot={boot} onChange={reload} />} />
           {boot.me.is_master && <Route path="/master" element={<Admin boot={boot} onChange={reload} />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

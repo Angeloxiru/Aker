@@ -178,7 +178,7 @@ select app.como('d@x');
 select app.fails($$select public.home()$$, '%não liberado%', 'pendente não vê participantes');
 select app.eq((select has_function_privilege('anon','public.public_info()','execute') and not has_function_privilege('anon','public.home()','execute')
   and not has_function_privilege('anon','public.profile(uuid)','execute') and not has_table_privilege('authenticated','public.bios','select')), true, 'sem conta só vê as regras');
-select app.eq((select string_agg(k, ',' order by k) from jsonb_object_keys(public.public_info()) k), 'annual_split,end_date,initial_capital,monthly_fee,monthly_split,start_date', 'regras públicas não expõem mais nada');
+select app.eq((select string_agg(k, ',' order by k) from jsonb_object_keys(public.public_info()) k), 'annual_split,end_date,initial_capital,monthly_fee,monthly_split,rehearsal,start_date', 'regras públicas não expõem mais nada');
 
 -- chat (Davi ainda não foi liberado)
 create function app.quem(p text) returns uuid language sql as $$ select id from public.profiles where name = p $$;
@@ -233,6 +233,26 @@ select app.eq(app.dump() - 'criado_em' - 'audit' = (select d from antes), true, 
 select app.como('b@x');
 select app.fails('select public.admin_backup()', '%master%', 'só o master baixa a cópia');
 
+-- modo treino: fora da classificação, sem cobrança; volta quando quiser
+select app.como('b@x');
+delete from public.payments where user_id = app.quem('Bia');
+select public.set_goal('treino');
+select app.eq((select position is null and not eligible and prize = 0 from app.standings('month','2027-01-01',100) where name = 'Bia'), true, 'treino não tem posição nem prêmio');
+select app.eq((select string_agg(position::text, ',' order by position) from app.standings('month','2027-01-01',100)), '1,2', 'classificação só com quem concorre');
+select app.eq((public.home()->'mine'->>'position') is null and (public.home()->'mine'->>'ret') is not null and public.home()->'near' = 'null', true, 'Início do treino mostra o resultado sem posição');
+select app.eq(public.home()->'owed', '[]'::jsonb, 'treino não é cobrado');
+select app.eq(public.chat_read(app.quem('Mestre'))->'owed', '[]'::jsonb, 'nem na conversa com o organizador');
+select app.eq(public.ranking('month','2027-01-01')->'rows'->-1->>'name', 'Bia', 'treino aparece depois de todos');
+select public.set_goal('premio');
+select app.eq(jsonb_array_length(public.home()->'owed'), 1, 'ao concorrer, mostra o mês devido');
+select app.eq((select position is not null and not eligible from app.standings('month','2027-01-01',100) where name = 'Bia'), true, 'concorrente sem pagar tem posição, mas não prêmio');
+select public.set_goal('treino');
+select app.fails($$select public.set_goal('x')$$, '%inválida%', 'escolha inválida');
+select app.como('m@x');
+select public.admin_set_payment(app.quem('Bia'), '2027-01-01', true);
+select app.eq((select goal from public.profiles where name = 'Bia'), 'premio', 'pagar coloca na disputa');
+select app.eq((public.home()->'day'->>'date') is not null and jsonb_array_length(public.home()->'day'->'rows') = 3, true, 'resumo do último pregão');
+
 -- fechamento de janeiro
 select app.como('m@x');
 select app.fails($$select public.admin_close('month','2027-01-01')$$, '%ainda não terminou%', 'não fecha mês em curso');
@@ -279,6 +299,7 @@ select app.eq((select count(*) from public.messages), 3::bigint, 'restaurar e re
 select app.at('2026-12-22 13:40');
 select app.restart('2026-12-22');
 select app.eq((select end_date from public.settings), '2026-12-31'::date, 'ensaio termina no fim de 2026');
+select app.eq((public.boot()->>'rehearsal')::boolean and public.home()->'owed' = '[]', true, 'ensaio avisado e sem cobrança');
 select app.eq((select app.is_session('2026-12-23') and app.is_session('2026-12-30') and not app.is_session('2026-12-24') and not app.is_session('2026-12-31')), true, 'pregões do fim de 2026');
 select app.restart('2027-01-01');
 select app.eq((select end_date from public.settings), '2027-12-31'::date, 'torneio volta para 2027');

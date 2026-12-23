@@ -46,7 +46,7 @@ export default function Admin({ boot, onChange }) {
           <p className="total"><span>Arrecadado no mês</span><b>{brl(d.month_pool)}</b></p>
           <p className="total"><span>Acumulado para o ano</span><b>{brl(d.year_pool)}</b></p>
           <ul className="rows">{d.users.filter((u) => u.status === 'approved' && u.plays).map((u) => <li key={u.id}><label className="check">
-            <span><b>{u.name}</b><small>{u.paid ? 'Taxa recebida' : 'Taxa pendente'}{u.owed > 0 && `, deve ${u.owed} ${u.owed > 1 ? 'meses' : 'mês'} até hoje`}</small></span>
+            <span><b>{u.name}</b><small>{u.paid ? 'Taxa recebida' : u.goal === 'treino' ? 'Só treinando' : 'Taxa pendente'}{u.goal !== 'treino' && u.owed > 0 && `, deve ${u.owed} ${u.owed > 1 ? 'meses' : 'mês'} até hoje`}</small></span>
             <input type="checkbox" checked={u.paid} disabled={busy || u.locked || d.year_closed} onChange={(e) => act('admin_set_payment', { p_user: u.id, p_month: month, p_paid: e.target.checked })} /></label></li>)}</ul>
           <button className="primary" disabled={busy || Boolean(d.close_blocker)} onClick={() => confirm(`Fechar ${monthName(month)}? O resultado fica definitivo.`) && act('admin_close', { p_kind: 'month', p_month: month }, 'Mês fechado.')}>Fechar o mês</button>
           <p className="muted small">{d.month_closed ? 'Mês fechado. Taxas atrasadas ainda podem ser marcadas e vão inteiras para o acumulado do ano.' : d.close_blocker || 'Confira as taxas antes: depois de fechado, o mês não muda.'}</p>
@@ -69,9 +69,10 @@ export default function Admin({ boot, onChange }) {
         {tab === 'rules' && <>
           <h2>Regras</h2>
           <form key={JSON.stringify(s)} onSubmit={(e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target))
-            act('admin_settings', { p: { monthly_fee: num(f.fee), market_open: f.open, market_close: f.close, order_delay_minutes: num(f.delay), min_turnover: num(f.turnover), payment_info: f.pay, quote_source: f.source, brapi_monthly: num(f.brapi), prize_requires_payment: f.req === 'on' } }, 'Regras salvas.') }}>
+            act('admin_settings', { p: { monthly_fee: num(f.fee), market_open: f.open, market_close: f.close, order_delay_minutes: num(f.delay), min_turnover: num(f.turnover), payment_info: f.pay, pix_key: f.pix, quote_source: f.source, brapi_monthly: num(f.brapi), prize_requires_payment: f.req === 'on' } }, 'Regras salvas.') }}>
             <label>Taxa mensal<input name="fee" inputMode="decimal" required defaultValue={String(s.monthly_fee).replace('.', ',')} /></label>
-            <label>Como pagar a taxa<input name="pay" maxLength={200} defaultValue={s.payment_info ?? ''} placeholder="Chave Pix e nome de quem recebe" /><small>Só quem foi liberado vê. Aparece junto das taxas pendentes, na conversa com você.</small></label>
+            <label>Chave Pix<input name="pix" maxLength={100} defaultValue={s.pix_key ?? ''} autoComplete="off" /><small>Só a chave, para a pessoa copiar. Só quem foi liberado vê.</small></label>
+            <label>Orientação para pagar<input name="pay" maxLength={200} defaultValue={s.payment_info ?? ''} placeholder="Em nome de quem está a conta" /><small>Aparece junto da chave.</small></label>
             <label>Abertura do pregão<input name="open" type="time" required defaultValue={s.market_open.slice(0, 5)} /></label>
             <label>Fim do pregão<input name="close" type="time" required defaultValue={s.market_close.slice(0, 5)} /><small>Muda com o horário de verão dos Estados Unidos.</small></label>
             <label>Espera mínima da ordem, em minutos<input name="delay" type="number" min="0" max="120" required defaultValue={s.order_delay_minutes} /></label>

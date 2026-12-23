@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Goal, Rehearsal } from '../components/Path'
 import { Link } from 'react-router-dom'
 import { supabase, useRpc } from '../lib/api'
 import { brl, day, stamp } from '../lib/format'
@@ -31,7 +32,7 @@ const ACTIONS = { ajuste_caixa: 'Ajuste de caixa', operacao_anulada: 'Operação
   ativo_alterado: 'Ação liberada ou suspensa', feriado_salvo: 'Dia sem pregão incluído', feriado_removido: 'Dia sem pregão removido', mes_fechado: 'Mês fechado', ano_fechado: 'Ano fechado',
   torneio_reiniciado: 'Torneio reiniciado', copia_restaurada: 'Cópia restaurada', perfil_limpo: 'Perfil limpo', mensagem_apagada: 'Mensagem da sala apagada' }
 const FIELDS = { monthly_fee: 'taxa mensal', market_open: 'abertura', market_close: 'fechamento', order_delay_minutes: 'espera da ordem', min_turnover: 'volume mínimo',
-  quote_source: 'fonte de cotações', brapi_monthly: 'cota da brapi', payment_info: 'dados para pagamento', prize_requires_payment: 'prêmio exige taxa', data_ex: 'data ex', periodo: 'período', copia_de: 'cópia de', operacao: 'operação', inicio: 'início', ativo: 'ação', mes: 'mês' }
+  quote_source: 'fonte de cotações', brapi_monthly: 'cota da brapi', payment_info: 'orientação para pagar', pix_key: 'chave Pix', prize_requires_payment: 'prêmio exige taxa', data_ex: 'data ex', periodo: 'período', copia_de: 'cópia de', operacao: 'operação', inicio: 'início', ativo: 'ação', mes: 'mês' }
 const plain = (v) => (v === null ? 'vazio' : v === true ? 'sim' : v === false ? 'não' : String(v))
 function Decisions() {
   const q = useRpc('audit_log')
@@ -43,7 +44,7 @@ function Decisions() {
   )
 }
 
-export default function More({ boot }) {
+export default function More({ boot, onChange }) {
   const { settings: s, market: m, me } = boot
   const [busy, run] = useAction()
   const reserve = 100 - s.monthly_split.reduce((a, b) => a + b, 0)
@@ -63,7 +64,9 @@ export default function More({ boot }) {
         <div className="cta row"><Link className="primary" to="/perfil">Editar perfil</Link><button className="primary" onClick={leave}>Sair da conta</button></div></section>
       {!me.is_master && boot.organizer && <section><h1>Organizador</h1><p>Tire dúvidas e avise quando pagar a taxa.</p><Link className="primary" to={`/chat/${boot.organizer}`}>Falar com o organizador</Link></section>}
       {me.is_master && <section><h1>Organização</h1><Link className="primary" to="/master">Abrir painel do master{boot.pending > 0 && ` (${boot.pending})`}</Link></section>}
+      {me.plays && <section><h1>Como você joga</h1>{boot.rehearsal && <Rehearsal />}<Goal boot={boot} onChange={onChange} /></section>}
       <Notifications boot={boot} />
+      <section><h1>A lenda</h1><Link className="primary" to="/lenda">Ler a lenda de Aker</Link></section>
       <section className="prose">
         <h1>Regras</h1>
         <h2>O torneio</h2>
@@ -73,6 +76,8 @@ export default function More({ boot }) {
         <h2>Ninguém compra o passado</h2>
         <p>As cotações do app chegam com atraso. Por isso a ordem nunca usa o preço da tela: ela sai pelo primeiro preço que a bolsa formar depois do envio. Se a ação já subiu na bolsa, você compra pelo preço que já subiu.</p>
         <p>Ordem agendada pode ser cancelada até a abertura. Durante o pregão, ordem a mercado não pode ser cancelada. Ordem com limite pode, mas o cancelamento não desfaz um preço que já tinha sido atingido.</p>
+        <h2>Concorrer ou treinar</h2>
+        <p>Quem paga a taxa concorre aos prêmios. Quem quer só treinar usa o app de graça, com as mesmas regras, mas fica fora da classificação e não recebe prêmio. Dá para mudar quando quiser.</p>
         <h2>Prêmios</h2>
         <p>A taxa é de {brl(s.monthly_fee)} por mês. Do arrecadado no mês, {s.monthly_split.map((v, i) => `${v}% vão para o ${i + 1}º`).join(', ')} e {reserve}% ficam para o fim do ano. Conta só a rentabilidade do mês.</p>
         <p>O acumulado do ano é dividido assim: {s.annual_split.map((v, i) => `${v}% para o ${i + 1}º`).join(', ')}. Conta a rentabilidade desde a entrada.</p>

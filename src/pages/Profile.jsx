@@ -6,6 +6,8 @@ import { MAX, QUESTIONS, size, titleOf } from '../lib/aker'
 import { Ret, State, useAction } from '../components/ui'
 import Avatar from '../components/Avatar'
 
+const place = (x) => (x.position == null ? 'Treino' : `${x.position}º`)
+
 export function Profile({ boot }) {
   const { id } = useParams()
   const q = useRpc('profile', { p_user: id })
@@ -20,8 +22,8 @@ export function Profile({ boot }) {
       <div className="card"><Avatar name={p.name} src={p.avatar} size={96} />
         <div><h1>{p.name}</h1><p className="muted small">{[a.estilo, a.desde && `investe desde ${a.desde}`, p.is_master && 'organiza o torneio'].filter(Boolean).join(', ') || `No torneio desde ${day(p.joined_on)}`}</p></div></div>
       {a.lema && <blockquote>{a.lema}</blockquote>}
-      {p.plays && <dl><div><dt>No mês</dt><dd>{p.month ? <>{p.month.position}º, <Ret v={p.month.ret} /></> : 'Ainda não começou'}</dd></div>
-        <div><dt>No torneio</dt><dd>{p.year ? <>{p.year.position}º, <Ret v={p.year.ret} /></> : 'Ainda não começou'}</dd></div>
+      {p.plays && <dl><div><dt>No mês</dt><dd>{p.month ? <>{place(p.month)}, <Ret v={p.month.ret} /></> : 'Ainda não começou'}</dd></div>
+        <div><dt>No torneio</dt><dd>{p.year ? <>{place(p.year)}, <Ret v={p.year.ret} /></> : 'Ainda não começou'}</dd></div>
         <div><dt>Operações</dt><dd>{int(p.trades)}</dd></div><div><dt>Ação do coração</dt><dd>{a.acao || 'Não contou'}</dd></div></dl>}
       <div className="cta row">{mine && <Link className="primary" to="/perfil">{answered.length ? 'Editar perfil' : 'Contar minha história'}</Link>}
         {p.plays && <Link className="primary" to={mine ? '/carteira' : `/p/${p.id}/carteira`}>Ver carteira</Link>}
