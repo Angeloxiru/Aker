@@ -4,6 +4,12 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+## [0.12.1] 23/12/2026
+
+### Mudou
+
+- Textos deixam claro que a carteira continua de um mês para o outro. Só a disputa recomeça.
+
 ## [0.12.0] 22/12/2026
 
 ### Novo

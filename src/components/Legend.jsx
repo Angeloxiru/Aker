@@ -80,8 +80,8 @@ export function HowItWorks({ rules: s }) {
       <section>
         <h2>Doze travessias, um horizonte</h2>
         <ol className="steps">
-          <li><b>Você entra com {brl(s.initial_capital)} fictícios</b><p>Todos partem do mesmo lugar. Só ações da B3, com cotações de verdade. O dinheiro parado rende CDI.</p></li>
-          <li><b>Cada mês é uma travessia</b><p>Vale a rentabilidade só daquele mês. Quem foi mal em janeiro começa fevereiro do zero na disputa.</p></li>
+          <li><b>Você entra com {brl(s.initial_capital)} fictícios</b><p>Uma vez só. A carteira é a mesma até o fim do ano. Só ações da B3, com cotações de verdade. O dinheiro parado rende CDI.</p></li>
+          <li><b>Cada mês é uma travessia</b><p>Sua carteira continua, só a disputa recomeça. Vale quanto ela rendeu em cada mês.</p></li>
           <li><b>Em dezembro, o Grande Horizonte</b><p>Os doze meses juntos decidem quem chegou mais longe em {year}. A contagem é desde a entrada de cada um.</p></li>
         </ol>
       </section>

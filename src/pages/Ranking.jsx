@@ -27,7 +27,7 @@ export default function Ranking({ boot }) {
         <button className="link" disabled={month >= now} onClick={() => setMonth(addMonths(month, 1))}>Próximo</button></div>}
       {!r ? <State q={q} /> : <>
         <p className="total"><span>{kind === 'month' ? 'Arrecadado no mês' : 'Acumulado para o ano'}</span><b>{brl(r.pool)}</b></p>
-        <p className="muted small">{split.map((v, i) => `${i + 1}º leva ${v}%`).join(', ')}. {r.closed ? 'Resultado final.' : 'Parcial, muda com as cotações.'}</p>
+        <p className="muted small">{kind === 'month' ? 'Quanto cada carteira rendeu neste mês.' : 'Quanto cada carteira rendeu desde a entrada.'} {split.map((v, i) => `${i + 1}º leva ${v}%`).join(', ')}. {r.closed ? 'Resultado final.' : 'Parcial, muda com as cotações.'}</p>
         {boot.rehearsal && <p className="notice">Ensaio: esta classificação será zerada em 31/12 e não vale prêmio.</p>}
         {r.rows.length > 0 && (r.bench.ibov != null || r.bench.cdi != null) && <p className="bench">
           <span>No período</span>{r.bench.ibov != null && <span>Ibovespa <Ret v={r.bench.ibov} /></span>}{r.bench.cdi != null && <span>CDI <Ret v={r.bench.cdi} /></span>}</p>}

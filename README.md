@@ -33,7 +33,7 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 | Taxa | R$ 10,00 por mês, para quem quer concorrer |
 | Treino | Grátis. Mesmas regras, mas fora da classificação e sem prêmio |
 | Ensaio | De 22 a 31/12/2026: sem cobrança, sem prêmio, e tudo é zerado no fim |
-| Prêmio do mês | 50%, 25% e 10% do arrecadado, pela rentabilidade só daquele mês. 15% ficam para o ano |
+| Prêmio do mês | 50%, 25% e 10% do arrecadado, pela rentabilidade só daquele mês. A carteira continua de um mês para o outro. 15% ficam para o ano |
 | Prêmio do ano | 50%, 20%, 15%, 10% e 5% do acumulado, pela rentabilidade desde a entrada |
 
 Taxa e prêmios:
