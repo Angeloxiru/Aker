@@ -196,7 +196,9 @@ Para administrar sem competir, use `app.promote_master('seu-email@exemplo.com', 
 
 - **Pessoas:** liberar, bloquear e definir senha provisória.
 - **Taxas:** marcar quem pagou e fechar o mês. O fechamento só libera depois que sai o CDI do último dia, e é definitivo.
-- **Proventos:** conferir o que o robô lançou, corrigir ou desfazer.
+- **Proventos:** conferir o que o robô lançou, corrigir ou desfazer, inclusive desdobramentos, enquanto o mês está aberto.
+- **Anular operação:** em **Operações**. Refaz também os proventos que dependiam dela.
+- **Suspender ação:** impede a compra. Quem já tem pode vender.
 - **Ajustes:** taxa, horário do pregão, dias sem pregão, ações liberadas, fonte de cotações e correção de caixa.
 - **Operações:** anular uma operação, com motivo.
 - **Registro:** toda ação do master fica gravada. As que mudam o jogo aparecem para todos em **Mais**. Também é onde se baixa a cópia de segurança.

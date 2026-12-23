@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fn, rpc, useRpc } from '../lib/api'
 import { addMonths, brl, clampMonth, day, monthName, monthOf, num, stamp } from '../lib/format'
-import { Segments, State, useAction } from '../components/ui'
+import { Segments, State, toast, useAction } from '../components/ui'
 
 const TABS = [['people', 'Pessoas'], ['money', 'Taxas'], ['events', 'Proventos'], ['rules', 'Ajustes'], ['log', 'Registro']]
 
@@ -13,6 +13,11 @@ async function download(today) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60000)
 }
+
+const valid = (ok, text) => { if (!ok) toast(text, true); return Boolean(ok) }
+const eventText = (kind, t, date, v) => (kind === 'split'
+  ? `${t}: quem tinha 100 ações na véspera de ${day(date)} passa a ter ${Math.floor(100 * v)}. Confirma?`
+  : `${t}: quem tinha 100 ações na véspera de ${day(date)} recebe ${brl(100 * v)}. Confirma?`)
 
 export default function Admin({ boot, onChange }) {
   const s = boot.settings
@@ -56,19 +61,20 @@ export default function Admin({ boot, onChange }) {
 
         {tab === 'events' && <>
           <p className="muted small">O robô busca proventos e desdobramentos das ações em carteira. Use o formulário para corrigir ou completar.</p>
-          <form onSubmit={form((f) => act('admin_event', { p_ticker: f.ticker.trim().toUpperCase(), p_ex_date: f.date, p_kind: f.kind, p_value: num(f.value) }, 'Lançamento salvo.'))}>
+          <form onSubmit={form((f) => { const t = f.ticker.trim().toUpperCase(), v = num(f.value); return valid(v > 0, 'Informe um valor em número, como 0,50.') && confirm(eventText(f.kind, t, f.date, v)) && act('admin_event', { p_ticker: t, p_ex_date: f.date, p_kind: f.kind, p_value: v }, 'Lançamento salvo.') })}>
             <label>Ação<input name="ticker" required placeholder="PETR4" autoCapitalize="characters" /></label>
             <label>Tipo<select name="kind"><option value="provento">Dividendo ou JCP</option><option value="split">Desdobramento ou grupamento</option></select></label>
             <label>Data ex<input name="date" type="date" required /></label>
             <label>Valor<input name="value" inputMode="decimal" required placeholder="0,50" /><small>Em provento, reais por ação. Em desdobramento, o fator: 2 para 1 por 2, 0,1 para grupamento de 10 em 1.</small></label>
             <button className="primary" disabled={busy}>Lançar</button></form>
           <ul className="rows">{d.events.map((e) => <li key={e.id}><div><span><b>{e.ticker}</b><small>{e.kind === 'split' ? 'Desdobramento' : 'Provento'}, data ex {day(e.ex_date)}, {e.source}</small></span>
-            <span className="end">{e.kind === 'split' ? `fator ${Number(e.value).toLocaleString('pt-BR')}` : `R$ ${Number(e.value).toLocaleString('pt-BR', { maximumFractionDigits: 6 })}`}<small>{e.ignored ? 'Desfeito' : e.kind === 'provento' && <button className="link" disabled={busy} onClick={() => confirm('Desfazer este provento?') && act('admin_ignore_event', { p_id: e.id }, 'Provento desfeito.')}>Desfazer</button>}</small></span></div></li>)}</ul>
+            <span className="end">{e.kind === 'split' ? `fator ${Number(e.value).toLocaleString('pt-BR')}` : `R$ ${Number(e.value).toLocaleString('pt-BR', { maximumFractionDigits: 6 })}`}<small>{e.ignored ? 'Desfeito' : <button className="link" disabled={busy} onClick={() => confirm(`Desfazer ${e.kind === 'split' ? 'o desdobramento' : 'o provento'} de ${e.ticker}? Vale para todos que tinham a ação.`) && act('admin_ignore_event', { p_id: e.id }, 'Lançamento desfeito.')}>Desfazer</button>}</small></span></div></li>)}</ul>
         </>}
 
         {tab === 'rules' && <>
           <h2>Regras</h2>
           <form key={JSON.stringify(s)} onSubmit={(e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target))
+            if (!valid([f.fee, f.delay, f.turnover, f.brapi].every((x) => x.trim() && num(x) >= 0), 'Confira os números: há um campo vazio, com letras ou negativo.')) return
             act('admin_settings', { p: { monthly_fee: num(f.fee), market_open: f.open, market_close: f.close, order_delay_minutes: num(f.delay), min_turnover: num(f.turnover), payment_info: f.pay, pix_key: f.pix, quote_source: f.source, brapi_monthly: num(f.brapi), prize_requires_payment: f.req === 'on' } }, 'Regras salvas.') }}>
             <label>Taxa mensal<input name="fee" inputMode="decimal" required defaultValue={String(s.monthly_fee).replace('.', ',')} /></label>
             <label>Chave Pix<input name="pix" maxLength={100} defaultValue={s.pix_key ?? ''} autoComplete="off" /><small>Só a chave, para a pessoa copiar. Só quem foi liberado vê.</small></label>
@@ -90,9 +96,9 @@ export default function Admin({ boot, onChange }) {
           <h2>Liberar ou suspender ação</h2>
           <form onSubmit={form((f) => act('admin_asset', { p_ticker: f.ticker, p_name: f.name, p_active: f.active === '1' }, 'Ação atualizada.'))}>
             <label>Código<input name="ticker" required autoCapitalize="characters" /><small>Units novas (final 11) precisam ser liberadas aqui.</small></label><label>Nome<input name="name" /></label>
-            <label>Situação<select name="active"><option value="1">Liberada</option><option value="0">Suspensa</option></select></label><button className="primary" disabled={busy}>Salvar ação</button></form>
+            <label>Situação<select name="active"><option value="1">Liberada</option><option value="0">Suspensa</option></select><small>Suspensa não pode ser comprada. Quem já tem pode vender.</small></label><button className="primary" disabled={busy}>Salvar ação</button></form>
           <h2>Ajustar caixa</h2>
-          <form onSubmit={form((f) => act('admin_adjust', { p_user: f.user, p_amount: num(f.amount), p_reason: f.reason }, 'Caixa ajustado.'))}>
+          <form onSubmit={form((f) => { const v = num(f.amount); return valid(v, 'Informe um valor em número, como 100,00 ou -100,00.') && confirm(`${v > 0 ? 'Colocar' : 'Tirar'} ${brl(Math.abs(v))} ${v > 0 ? 'no' : 'do'} caixa de ${d.users.find((u) => u.id === f.user).name}?`) && act('admin_adjust', { p_user: f.user, p_amount: v, p_reason: f.reason }, 'Caixa ajustado.') })}>
             <label>Participante<select name="user" required>{d.users.filter((u) => u.joined_on).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
             <label>Valor<input name="amount" inputMode="decimal" required placeholder="-100,00" /><small>Aparece no extrato e altera a rentabilidade.</small></label><label>Motivo<input name="reason" required minLength={3} /></label>
             <button className="primary" disabled={busy}>Lançar ajuste</button></form>

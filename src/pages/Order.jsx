@@ -71,7 +71,7 @@ export default function Order({ boot }) {
           <small>{side === 'buy' ? `Caixa: ${mine.data ? brl(mine.data.cash) : '…'}` : `Você tem ${int(have)}`}</small></label>
         {kind === 'limit' && <label>{side === 'buy' ? 'Pagar no máximo' : 'Receber no mínimo'}<input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="0,00" /></label>}
         <p className="total"><span>Total estimado</span><b>{brl(total)}</b></p>
-        {blocked && <p className="notice">{ticker} negocia menos de {brl(boot.settings.min_turnover)} por dia e não está liberada para compra.</p>}
+        {blocked && <p className="notice">{a.suspended ? `${ticker} foi suspensa para compra. Quem já tem pode vender.` : `${ticker} negocia menos de ${brl(boot.settings.min_turnover)} por dia e não está liberada para compra.`}</p>}
         <button className="primary" disabled={busy || blocked || !(boot.market.open || opens)}>{boot.market.open ? 'Enviar' : opens ? 'Agendar' : 'Torneio sem mais pregões para'} {side === 'buy' ? 'compra' : 'venda'}</button>
         {opens && <p className="notice">O pregão está fechado. A ordem fica salva e entra na abertura, {stamp(opens)}. Você pode cancelar até lá.</p>}
         <p className="muted small">{opens ? 'O preço será o primeiro que a bolsa formar depois da abertura e pode ser bem diferente do mostrado acima. Se o caixa não bastar, compra o que couber.' + (kind === 'limit' ? ' Com limite, vale até executar ou ser cancelada.' : '')

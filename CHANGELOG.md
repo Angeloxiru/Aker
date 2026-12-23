@@ -4,6 +4,17 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+## [0.12.3] 23/12/2026
+
+### Corrigido
+
+- Desdobramento lançado por engano pode ser desfeito.
+- Provento, desdobramento e ajuste de caixa pedem confirmação, com o efeito em números.
+- Marcar e desmarcar a taxa devolve a escolha da pessoa entre concorrer e treinar.
+- Quem tem uma ação suspensa pode vender.
+- Ajustes recusam texto no lugar de número e abertura depois do fim do pregão.
+- Anular uma operação refaz os proventos que dependiam dela.
+
 ## [0.12.2] 23/12/2026
 
 ### Corrigido
