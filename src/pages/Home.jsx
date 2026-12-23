@@ -5,7 +5,7 @@ import { titleOf } from '../lib/aker'
 import { Ret, State } from '../components/ui'
 import Avatar from '../components/Avatar'
 import { usePhotos } from '../lib/photos'
-import FirstSteps, { Rehearsal } from '../components/Path'
+import FirstSteps, { Carry, Rehearsal } from '../components/Path'
 import { HowItWorks, Story } from '../components/Legend'
 
 const daysTo = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5)
@@ -33,6 +33,7 @@ export default function Home({ boot, onChange }) {
         {boot.pending > 0 && <Link className="notice call" to="/master">{boot.pending === 1 ? '1 cadastro aguarda' : `${boot.pending} cadastros aguardam`} sua liberação</Link>}
         {boot.unread > 0 && <Link className="notice call" to="/chat">{boot.unread === 1 ? '1 mensagem nova' : `${boot.unread} mensagens novas`}</Link>}
         {boot.rehearsal && <Rehearsal />}
+        {boot.rehearsal && me.plays && <Carry boot={boot} onChange={onChange} />}
         {!d ? <State q={q} /> : <>
           {wait > 0 ? <p className="now">O sol nasce em <b>{wait} {wait === 1 ? 'dia' : 'dias'}</b>. Aproveite para preparar seu perfil.</p>
             : m ? <p className="now">{m.position ? <>Você está em <b>{m.position}º de {m.players}</b> na travessia de {monthName(today)}</> : <>Você está <b>{me.goal === 'treino' ? 'em modo treino' : 'fora da disputa'}</b> na travessia de {monthName(today)}</>}, com <Ret v={m.ret} /> e {brl(m.equity)}.</p>

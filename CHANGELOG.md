@@ -4,6 +4,12 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+## [0.14.0] 23/12/2026
+
+### Novo
+
+- Na virada do ensaio, cada pessoa pode escolher começar janeiro com a carteira de dezembro, comprada de novo pelo preço da abertura do primeiro pregão.
+
 ## [0.13.0] 23/12/2026
 
 ### Novo

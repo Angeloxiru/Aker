@@ -133,6 +133,13 @@ As contas de login não fazem parte da restauração.
 
 De 22/12/2026 a 31/12/2026 o torneio roda como **ensaio**, com cotações reais. Em 31/12 tudo é zerado e o torneio de verdade começa em 01/01/2027. Os textos do app já citam 2027.
 
+**Levar a carteira para janeiro (só nesta virada).** No Início, durante o ensaio, cada pessoa pode marcar **Começar janeiro com esta carteira**. O `app.restart('2027-01-01')` guarda as ações de quem marcou, devolve os R$ 100 mil a todos e agenda as compras para o primeiro pregão.
+
+- O preço é o primeiro negócio de cada ação depois da abertura, como em qualquer ordem agendada.
+- Se o total passar do caixa, todas as quantidades diminuem na mesma proporção. O robô espera todas as ações da pessoa abrirem para fazer a conta, por até uma hora.
+- Até a abertura, a pessoa pode cancelar qualquer uma das compras na **Carteira**.
+- Ação suspensa pelo master não é levada.
+
 O comando abaixo zera operações, taxas e resultados, mantém pessoas, perfis, regras e ações, e ajusta o fim para 31/12 do ano de início. Guarda uma cópia antes:
 
 ```sql

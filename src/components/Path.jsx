@@ -8,6 +8,17 @@ const copy = (t) => navigator.clipboard.writeText(t).then(() => toast('Chave Pix
 
 export const Rehearsal = () => <p className="notice"><b>Isto é um ensaio.</b> Até 31/12/2026, use à vontade: ninguém é cobrado e não há prêmio. No dia 31 tudo é zerado, e o torneio oficial começa em 01/01/2027.</p>
 
+// Só na virada do ensaio: levar as ações para janeiro.
+export function Carry({ boot, onChange }) {
+  const [busy, run] = useAction()
+  const set = (on) => run(async () => { await rpc('set_carry', { p_on: on }); await onChange() }, on ? 'Combinado. Sua carteira vai com você.' : 'Combinado. Você começa só com o dinheiro.')
+  return (
+    <div className="carry"><label className="check"><span><b>Começar janeiro com esta carteira</b></span>
+      <input type="checkbox" checked={Boolean(boot.me.carry)} disabled={busy} onChange={(e) => set(e.target.checked)} /></label>
+      <p className="muted small">Todos recomeçam com {brl(boot.settings.initial_capital)}. Marcando, as ações que você tiver no dia 31 são compradas de novo no primeiro pregão de janeiro, ao preço da abertura. Se passarem do valor, todas diminuem na mesma proporção.</p></div>
+  )
+}
+
 // Concorrer aos prêmios ou só treinar.
 export function Goal({ boot, onChange, onDone }) {
   const s = boot.settings, goal = boot.me.goal

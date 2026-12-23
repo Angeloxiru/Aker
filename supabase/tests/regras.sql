@@ -404,4 +404,32 @@ select app.eq((select (x->>'suspended')::boolean from jsonb_array_elements(publi
 select public.place_order('PETR4','sell','market',50);
 select app.at('2027-01-18 11:40'); select app.robo('PETR4','2027-01-18','[["11:21",10]]');
 select app.eq((app.ultima()).status, 'filled', 'e consegue vender');
+
+-- virada do ensaio com a carteira
+select app.como('m@x'); select public.admin_asset('PETR4','',true);
+select app.at('2026-12-28 09:00'); select app.restart('2026-12-22');
+insert into public.assets(ticker, name, active, vetted) values ('VALE3','Vale',true,true), ('ITUB4','Itaú',true,true) on conflict (ticker) do update set active = true, vetted = true;
+insert into public.positions select app.quem('Ana'), t, q, 10 from (values ('PETR4', 6000), ('VALE3', 1001)) x(t, q);
+insert into public.positions values (app.quem('Bia'), 'PETR4', 100, 10), (app.quem('Caio'), 'PETR4', 100, 10), (app.quem('Caio'), 'ITUB4', 50, 10);
+select app.como('a@x'); select public.set_carry(true); select app.eq((public.boot()->'me'->>'carry')::boolean, true, 'escolha aparece no app');
+select app.como('c@x'); select public.set_carry(true);
+select app.at('2026-12-31 18:07'); select app.restart('2027-01-01');
+select app.eq((select string_agg(p.name || ' ' || o.ticker || ' ' || o.qty, ', ' order by p.name, o.ticker) from public.orders o join public.profiles p on p.id = o.user_id),
+  'Ana PETR4 6000, Ana VALE3 1001, Caio ITUB4 50, Caio PETR4 100', 'agenda só para quem pediu');
+select app.eq((select string_agg(distinct (valid_from at time zone 'America/Sao_Paulo')::text, '') from public.orders), '2027-01-04 10:00:00', 'para o primeiro pregão');
+select app.eq((select count(*) from public.positions), 0::bigint, 'até lá, só dinheiro');
+select app.eq((select sum(amount) from public.ledger where user_id = app.quem('Ana')), 100000::numeric, 'com 100 mil');
+select app.fails('select public.set_carry(true)', '%virada%', 'a escolha acaba na virada');
+select app.eq((select count(*) from public.profiles where carry), 0::bigint, 'e não se repete em outro reinício');
+select app.at('2027-01-04 08:10'); select public.robot_ingest('{}');
+select app.eq((select count(*) from public.orders where status = 'open'), 4::bigint, 'nada acontece antes da abertura');
+select app.at('2027-01-04 10:20'); select app.robo('PETR4','2027-01-04','[["09:50",1],["10:01",15],["10:15",30]]');
+select app.eq((select count(*) from public.trades), 0::bigint, 'espera todas as ações da pessoa abrirem');
+select app.at('2027-01-04 10:25'); select app.robo('VALE3','2027-01-04','[["10:03",35]]');
+select app.eq((select string_agg(ticker || ' ' || qty || ' ' || trim_scale(price), ', ' order by ticker) from public.trades where user_id = app.quem('Ana')), 'PETR4 4798 15, VALE3 800 35', 'reduz na mesma proporção, ao preço da abertura');
+select app.eq(app.cash(app.quem('Ana')) between 0 and 50, true, 'sobra só o arredondamento');
+select app.eq((select note from public.orders where user_id = app.quem('Ana') and ticker = 'VALE3'), 'Carteira de dezembro, reduzida de 1001 para 800', 'e explica na ordem');
+select app.at('2027-01-04 11:05'); select public.robot_ingest('{}');
+select app.eq((select string_agg(ticker || ' ' || status, ', ' order by ticker) from public.orders where user_id = app.quem('Caio')), 'ITUB4 open, PETR4 filled', 'ação sem negócio não trava as outras');
+select app.eq((select qty from public.positions where user_id = app.quem('Caio')), 100, 'sem redução quando cabe no caixa');
 \echo TODOS OS TESTES PASSARAM
