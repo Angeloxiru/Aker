@@ -4,6 +4,12 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+## [0.12.2] 23/12/2026
+
+### Corrigido
+
+- Provento não se perde quando todos vendem a ação no próprio dia da data ex.
+
 ## [0.12.1] 23/12/2026
 
 ### Mudou

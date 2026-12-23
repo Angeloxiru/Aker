@@ -51,7 +51,7 @@ Definições adotadas no código:
 - Em empate, os prêmios das posições empatadas são somados e divididos.
 - Se faltar premiado, a sobra vai para o acumulado do ano.
 - Não há corretagem nem imposto. O lote mínimo é de uma ação.
-- Provento entra no caixa na data ex, pelo valor informado pela fonte.
+- Dividendo e JCP entram sozinhos no caixa na data ex, para quem tinha a ação na véspera, mesmo que já tenha vendido. O valor é bruto, sem o imposto do JCP. O pagamento não espera a data real porque o preço da ação já cai na data ex.
 
 ## Ninguém compra o passado
 

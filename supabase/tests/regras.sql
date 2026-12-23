@@ -326,4 +326,16 @@ select app.eq((app.ultima()).status, 'expired', 'expira depois de um pregão sem
 select app.at('2027-02-09 20:00'); select app.eq(app.next_open(), '2027-02-10 13:00-03'::timestamptz, 'respeita a abertura tardia da Quarta de Cinzas');
 select app.at('2027-12-30 19:00');
 select app.fails($$select public.place_order('PETR4','sell','market',10)$$, '%Não há mais pregão%', 'recusa depois do último pregão');
+
+-- provento de ação que todos já venderam
+select app.restart('2027-01-01'); select app.como('a@x');
+select app.at('2027-01-12 11:00'); select public.place_order('PETR4','buy','market',100);
+select app.at('2027-01-12 11:20'); select app.robo('PETR4','2027-01-12','[["11:01",10]]');
+select app.at('2027-01-13 10:05'); select public.place_order('PETR4','sell','market',100);
+select app.at('2027-01-13 10:25'); select app.robo('PETR4','2027-01-13','[["10:06",9.5]]');
+select app.eq((select count(*) from public.positions), 0::bigint, 'ninguém tem mais a ação');
+update app.config set events_checked_at = null;
+select app.eq(public.robot_plan()->'events', '["PETR4"]'::jsonb, 'robô ainda busca provento da ação vendida');
+select public.robot_ingest('{"events":[{"ticker":"PETR4","ex_date":"2027-01-13","kind":"provento","value":0.5}]}');
+select app.eq((select sum(amount) from public.ledger where kind = 'provento' and user_id = app.quem('Ana')), 50::numeric, 'quem vendeu na data ex recebe');
 \echo TODOS OS TESTES PASSARAM

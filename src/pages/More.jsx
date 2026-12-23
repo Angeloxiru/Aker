@@ -70,7 +70,7 @@ export default function More({ boot, onChange }) {
       <section className="prose">
         <h1>Regras</h1>
         <h2>O torneio</h2>
-        <p>De {day(s.start_date)} a {day(s.end_date)}. Cada participante começa com {brl(s.initial_capital)} fictícios, mesmo quem entra depois. O dinheiro parado rende CDI.</p>
+        <p>De {day(s.start_date)} a {day(s.end_date)}. Cada participante começa com {brl(s.initial_capital)} fictícios, mesmo quem entra depois. O dinheiro parado rende CDI. Dividendos e JCP entram sozinhos no caixa.</p>
         <h2>O que dá para operar</h2>
         <p>Só ações da B3, incluindo units. Lote de uma ação, sem corretagem. O pregão vai das {m.opens_at} às {m.closes_at}, em dias úteis da bolsa. Fora desse horário, a ordem fica agendada para a próxima abertura. Ações fora da lista inicial precisam negociar pelo menos {brl(s.min_turnover)} por dia para serem compradas.</p>
         <h2>Ninguém compra o passado</h2>
