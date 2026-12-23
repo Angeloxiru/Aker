@@ -128,7 +128,7 @@ As contas de login não fazem parte da restauração.
 
 ## Ensaio e recomeço
 
-De 22/12/2026 a 31/12/2026 o torneio roda como **ensaio**, com cotações reais. Em 31/12 tudo é zerado e o torneio de verdade começa em 01/01/2027.
+De 22/12/2026 a 31/12/2026 o torneio roda como **ensaio**, com cotações reais. Em 31/12 tudo é zerado e o torneio de verdade começa em 01/01/2027. Os textos do app já citam 2027.
 
 O comando abaixo zera operações, taxas e resultados, mantém pessoas, perfis, regras e ações, e ajusta o fim para 31/12 do ano de início. Guarda uma cópia antes:
 

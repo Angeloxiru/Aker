@@ -74,7 +74,7 @@ export function Story({ children }) {
 
 export function HowItWorks({ rules: s }) {
   const reserve = 100 - s.monthly_split.reduce((a, b) => a + b, 0)
-  const year = s.start_date.slice(0, 4)
+  const year = Math.max(2027, +s.start_date.slice(0, 4)) // no ensaio de 2026, já fala do torneio oficial
   return (
     <div className="legend">
       <section>

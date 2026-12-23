@@ -9,6 +9,7 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 ### Corrigido
 
 - Provento não se perde quando todos vendem a ação no próprio dia da data ex.
+- A lenda e as regras citam 2027, o ano do torneio oficial, também durante o ensaio.
 
 ## [0.12.1] 23/12/2026
 
