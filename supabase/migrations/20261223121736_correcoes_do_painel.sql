@@ -72,28 +72,6 @@ begin
   perform app.log(p.id, 'evento_lancado', jsonb_build_object('ativo', p_ticker, 'data_ex', p_ex_date, 'tipo', p_kind, 'valor', p_value));
 end $$;
 
-create or replace function public.admin_set_payment(p_user uuid, p_month date, p_paid boolean) returns void language plpgsql security definer set search_path = '' as $$
-declare p public.profiles := app.me('master'); m date := app.month_of(p_month);
-begin
-  if exists (select 1 from public.closings where kind = 'year') then raise exception 'Ano já fechado.'; end if;
-  -- mês fechado aceita pagamento atrasado (vai todo para o acumulado do ano), mas não desfaz o que contou no prêmio
-  if not p_paid and exists (select 1 from public.payments y join public.closings c on c.kind = 'month' and c.period = y.month
-      where y.user_id = p_user and y.month = m and y.paid_at <= c.closed_at) then raise exception 'Mês já fechado.'; end if;
-  if m not between (select app.month_of(start_date) from public.settings) and (select app.month_of(end_date) from public.settings) then
-    raise exception 'Mês fora do torneio.'; end if;
-  if p_paid then insert into public.payments(user_id, month, amount, paid_at, prev_goal) select p_user, m, monthly_fee, app.now(), pr.goal
-      from public.settings, public.profiles pr where pr.id = p_user on conflict do nothing;
-    update public.profiles set goal = 'premio' where id = p_user;
-  else
-    -- desmarcar devolve a escolha de antes, se nenhum outro mês foi pago depois
-    update public.profiles pr set goal = y.prev_goal from public.payments y where pr.id = p_user and y.user_id = p_user and y.month = m
-      and y.prev_goal is not null and not exists (select 1 from public.payments z where z.user_id = p_user and z.month <> m and z.paid_at >= y.paid_at);
-    delete from public.payments where user_id = p_user and month = m;
-  end if;
-  perform app.log(p.id, case when p_paid then 'pagamento_recebido' else 'pagamento_desfeito' end,
-    jsonb_build_object('participante', (select name from public.profiles where id = p_user), 'mes', m));
-end $$;
-
 create or replace function public.place_order(p_ticker text, p_side text, p_kind text, p_qty int, p_limit numeric default null)
 returns bigint language plpgsql security definer set search_path = '' as $$
 declare p public.profiles := app.me(); q public.quotes; px numeric; avail numeric; have bigint; oid bigint; starts timestamptz := app.now();
@@ -139,29 +117,6 @@ begin
   else insert into public.holidays values (p_date, coalesce(nullif(trim(p_name), ''), 'Sem pregão'), p_open_at)
     on conflict (date) do update set name = excluded.name, open_at = excluded.open_at; end if;
   perform app.log(u.id, case when p_remove then 'feriado_removido' else 'feriado_salvo' end, jsonb_build_object('data', p_date, 'nome', p_name));
-end $$;
-
-create or replace function public.admin_settings(p jsonb) returns void language plpgsql security definer set search_path = '' as $$
-declare u public.profiles := app.me('master'); old jsonb := (select to_jsonb(s) from public.settings s);
-begin
-  if (p->>'monthly_fee')::numeric < 0 then raise exception 'A taxa não pode ser negativa.'; end if;
-  if coalesce((p->>'market_open')::time, (old->>'market_open')::time) >= coalesce((p->>'market_close')::time, (old->>'market_close')::time) then
-    raise exception 'A abertura precisa ser antes do fim do pregão.'; end if;
-  update public.settings set
-    monthly_fee = coalesce((p->>'monthly_fee')::numeric, monthly_fee),
-    market_open = coalesce((p->>'market_open')::time, market_open),
-    market_close = coalesce((p->>'market_close')::time, market_close),
-    order_delay_minutes = coalesce((p->>'order_delay_minutes')::int, order_delay_minutes),
-    min_turnover = coalesce((p->>'min_turnover')::numeric, min_turnover),
-    quote_source = coalesce(p->>'quote_source', quote_source),
-    brapi_monthly = coalesce((p->>'brapi_monthly')::int, brapi_monthly),
-    payment_info = case when p ? 'payment_info' then nullif(left(trim(p->>'payment_info'), 200), '') else payment_info end,
-    pix_key = case when p ? 'pix_key' then nullif(left(trim(p->>'pix_key'), 100), '') else pix_key end,
-    prize_requires_payment = coalesce((p->>'prize_requires_payment')::boolean, prize_requires_payment)
-  where id = 1;
-  -- registra só o que mudou
-  perform app.log(u.id, 'regras_alteradas', d) from (select jsonb_object_agg(n.key, n.value) d
-    from public.settings s, jsonb_each(to_jsonb(s)) n where old->n.key is distinct from n.value) x where d is not null;
 end $$;
 
 create or replace function public.admin_void_trade(p_id bigint, p_reason text) returns void language plpgsql security definer set search_path = '' as $$
