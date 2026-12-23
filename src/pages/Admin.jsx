@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fn, rpc, useRpc } from '../lib/api'
-import { addMonths, brl, clampMonth, day, monthName, monthOf, num, stamp } from '../lib/format'
+import { addMonths, brl, clampMonth, day, dayShort, monthName, monthOf, num, stamp } from '../lib/format'
 import { Segments, State, toast, useAction } from '../components/ui'
 
 const TABS = [['people', 'Pessoas'], ['money', 'Taxas'], ['events', 'Proventos'], ['rules', 'Ajustes'], ['log', 'Registro']]
@@ -27,6 +27,8 @@ export default function Admin({ boot, onChange }) {
   const [busy, run] = useAction()
   const d = q.data
   const act = (name, args, ok) => run(async () => { await rpc(name, args); await q.reload(); onChange() }, ok)
+  const [ask, setAsk] = useState(null)
+  const pay = async (id, paid, on = null) => { await act('admin_set_payment', { p_user: id, p_month: month, p_paid: paid, p_paid_on: on }); setAsk(null) }
   const form = (handler) => async (e) => { e.preventDefault(); const f = e.target; if (await handler(Object.fromEntries(new FormData(f)))) f.reset() }
 
   return (
@@ -50,11 +52,14 @@ export default function Admin({ boot, onChange }) {
             <span>{monthName(month)}</span><button className="link" disabled={month >= monthOf(s.end_date)} onClick={() => setMonth(addMonths(month, 1))}>Próximo</button></div>
           <p className="total"><span>Arrecadado no mês</span><b>{brl(d.month_pool)}</b></p>
           <p className="total"><span>Acumulado para o ano</span><b>{brl(d.year_pool)}</b></p>
+          {!boot.rehearsal && <p className="muted small">Vence em {day(d.deadline)}. {boot.today > d.deadline ? 'O que chegar agora conta como atrasado e vai para o acumulado do ano.' : 'Quem não pagar até lá fica fora da disputa do mês.'}</p>}
           <ul className="rows">{d.users.filter((u) => u.status === 'approved' && u.plays).map((u) => <li key={u.id}><label className="check">
-            <span><b>{u.name}</b><small>{u.paid ? 'Taxa recebida' : u.goal === 'treino' ? 'Só treinando' : 'Taxa pendente'}{u.goal !== 'treino' && u.owed > 0 && `, deve ${u.owed} ${u.owed > 1 ? 'meses' : 'mês'} até hoje`}</small></span>
-            <input type="checkbox" checked={u.paid} disabled={busy || u.locked || d.year_closed} onChange={(e) => act('admin_set_payment', { p_user: u.id, p_month: month, p_paid: e.target.checked })} /></label></li>)}</ul>
-          <button className="primary" disabled={busy || Boolean(d.close_blocker)} onClick={() => confirm(`Fechar ${monthName(month)}? O resultado fica definitivo.`) && act('admin_close', { p_kind: 'month', p_month: month }, 'Mês fechado.')}>Fechar o mês</button>
-          <p className="muted small">{d.month_closed ? 'Mês fechado. Taxas atrasadas ainda podem ser marcadas e vão inteiras para o acumulado do ano.' : d.close_blocker || 'Confira as taxas antes: depois de fechado, o mês não muda.'}</p>
+            <span><b>{u.name}</b><small>{u.paid ? (u.late ? 'Paga com atraso' : 'Taxa recebida') : u.goal === 'treino' ? 'Só treinando' : 'Taxa pendente'}{u.goal !== 'treino' && u.owed > 0 && `, deve ${u.owed} ${u.owed > 1 ? 'meses' : 'mês'} até hoje`}</small></span>
+            <input type="checkbox" checked={u.paid} disabled={busy || u.locked || d.year_closed} onChange={(e) => (e.target.checked && !boot.rehearsal && boot.today > d.deadline ? setAsk(u.id) : pay(u.id, e.target.checked))} /></label>
+            {ask === u.id && !u.paid && <div className="ask"><span>Quando {u.name.split(' ')[0]} pagou?</span><button className="link" disabled={busy} onClick={() => pay(u.id, true, d.deadline)}>Até {dayShort(d.deadline)}</button><button className="link" disabled={busy} onClick={() => pay(u.id, true)}>Depois, com atraso</button><button className="link quiet" onClick={() => setAsk(null)}>Cancelar</button></div>}</li>)}</ul>
+          {d.month_closed ? <p className="muted small">Mês fechado. Taxas atrasadas ainda podem ser marcadas e vão inteiras para o acumulado do ano. <Link className="link" to="/ranking">Ver prêmios</Link></p>
+            : d.close_blocker ? <p className="muted small">O mês fecha sozinho quando sair o CDI do último dia. {d.close_blocker}</p>
+              : <button className="primary" disabled={busy} onClick={() => confirm(`Fechar ${monthName(month)}? O resultado fica definitivo.`) && act('admin_close', { p_kind: 'month', p_month: month }, 'Mês fechado.')}>Fechar o mês agora</button>}
           {month === monthOf(s.end_date) && d.month_closed && !d.year_closed &&
             <button className="primary" disabled={busy} onClick={() => confirm('Fechar o ano? O resultado fica definitivo.') && act('admin_close', { p_kind: 'year', p_month: month }, 'Ano fechado.')}>Fechar o ano</button>}
         </>}
@@ -75,8 +80,9 @@ export default function Admin({ boot, onChange }) {
           <h2>Regras</h2>
           <form key={JSON.stringify(s)} onSubmit={(e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target))
             if (!valid([f.fee, f.delay, f.turnover, f.brapi].every((x) => x.trim() && num(x) >= 0), 'Confira os números: há um campo vazio, com letras ou negativo.')) return
-            act('admin_settings', { p: { monthly_fee: num(f.fee), market_open: f.open, market_close: f.close, order_delay_minutes: num(f.delay), min_turnover: num(f.turnover), payment_info: f.pay, pix_key: f.pix, quote_source: f.source, brapi_monthly: num(f.brapi), prize_requires_payment: f.req === 'on' } }, 'Regras salvas.') }}>
+            act('admin_settings', { p: { monthly_fee: num(f.fee), fee_day: num(f.feeday), market_open: f.open, market_close: f.close, order_delay_minutes: num(f.delay), min_turnover: num(f.turnover), payment_info: f.pay, pix_key: f.pix, quote_source: f.source, brapi_monthly: num(f.brapi), prize_requires_payment: f.req === 'on' } }, 'Regras salvas.') }}>
             <label>Taxa mensal<input name="fee" inputMode="decimal" required defaultValue={String(s.monthly_fee).replace('.', ',')} /></label>
+            <label>Dia do vencimento<input name="feeday" type="number" min="1" max="28" required defaultValue={s.fee_day} /></label>
             <label>Chave Pix<input name="pix" maxLength={100} defaultValue={s.pix_key ?? ''} autoComplete="off" /><small>Só a chave, para a pessoa copiar. Só quem foi liberado vê.</small></label>
             <label>Orientação para pagar<input name="pay" maxLength={200} defaultValue={s.payment_info ?? ''} placeholder="Em nome de quem está a conta" /><small>Aparece junto da chave.</small></label>
             <label>Abertura do pregão<input name="open" type="time" required defaultValue={s.market_open.slice(0, 5)} /></label>

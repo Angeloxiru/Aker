@@ -5,6 +5,8 @@ export const brl = (v) => (v == null ? 'sem preço' : money.format(v))
 export const pct = (v) => percent.format(v ?? 0)
 export const int = (v) => nf({}).format(v)
 const TZ = 'America/Sao_Paulo'
+// vencimento da taxa do mês que contém a data
+export const dueOf = (iso, s) => `${iso.slice(0, 7)}-${String(s.fee_day ?? 10).padStart(2, '0')}`
 export const day = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '')
 export const dayShort = (iso) => day(iso).slice(0, 5)
 export const time = (ts) => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })

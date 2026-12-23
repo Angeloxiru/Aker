@@ -6,7 +6,7 @@ import { MAX, QUESTIONS, size, titleOf } from '../lib/aker'
 import { Ret, State, useAction } from '../components/ui'
 import Avatar from '../components/Avatar'
 
-const place = (x) => (x.position == null ? 'Treino' : `${x.position}º`)
+const place = (x) => (x.position == null ? 'Fora da disputa' : `${x.position}º`)
 
 export function Profile({ boot }) {
   const { id } = useParams()

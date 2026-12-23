@@ -157,8 +157,11 @@ select app.eq((select array_agg(public.robot_brapi_take(false)) from generate_se
 -- lembrete de taxa
 insert into app.push_subs select 'https://fcm.googleapis.com/caio', id, 'k', 'a', app.now() from auth.users where email = 'c@x';
 delete from public.payments where user_id = (select id from auth.users where email = 'c@x');
-select public.robot_ingest('{}'); select public.robot_ingest('{}');
-select app.eq((select string_agg(body, '|') from app.notices where key like 'taxa-%'), 'Falta 1 mês, R$ 10,00. Sem isso você não concorre aos prêmios.', 'lembrete de taxa sai uma vez, só para quem deve');
+select public.robot_ingest('{}'); select app.eq((select count(*) from app.notices where key like 'taxa-%'), 0::bigint, 'depois do vencimento não lembra');
+create temp table hora as select app.now() t; select app.at('2027-01-06 12:00');
+select app.fee_reminders(); select app.fee_reminders();
+select app.at(to_char((select t from hora) at time zone 'America/Sao_Paulo', 'YYYY-MM-DD HH24:MI:SS'));
+select app.eq((select string_agg(body, '|') from app.notices where key like 'taxa-%'), 'Falta 1 mês, R$ 10,00. Pague até 10/01 para concorrer neste mês.', 'lembrete de taxa sai uma vez, só para quem deve');
 insert into public.payments(user_id, month, amount) select id, '2027-01-01', 10 from auth.users where email = 'c@x';
 
 -- perfis
@@ -178,7 +181,7 @@ select app.como('d@x');
 select app.fails($$select public.home()$$, '%não liberado%', 'pendente não vê participantes');
 select app.eq((select has_function_privilege('anon','public.public_info()','execute') and not has_function_privilege('anon','public.home()','execute')
   and not has_function_privilege('anon','public.profile(uuid)','execute') and not has_table_privilege('authenticated','public.bios','select')), true, 'sem conta só vê as regras');
-select app.eq((select string_agg(k, ',' order by k) from jsonb_object_keys(public.public_info()) k), 'annual_split,end_date,initial_capital,monthly_fee,monthly_split,rehearsal,start_date', 'regras públicas não expõem mais nada');
+select app.eq((select string_agg(k, ',' order by k) from jsonb_object_keys(public.public_info()) k), 'annual_split,end_date,fee_day,initial_capital,monthly_fee,monthly_split,rehearsal,start_date', 'regras públicas não expõem mais nada');
 
 -- chat (Davi ainda não foi liberado)
 create function app.quem(p text) returns uuid language sql as $$ select id from public.profiles where name = p $$;
@@ -228,6 +231,8 @@ select app.eq((select count(*) from app.backups) > 0, true, 'cópia diária auto
 create temp table copia as select app.dump() d;
 create temp table antes as select app.dump() - 'criado_em' - 'audit' d;
 delete from public.ledger; delete from public.trades; update public.profiles set name = 'Xxx' where name = 'Bia';
+select app.restore(d #- '{settings,0,fee_day}') from copia;
+select app.eq((select fee_day from public.settings), 10, 'cópia antiga volta com vencimento no dia 10');
 select app.restore(d) from copia;
 select app.eq(app.dump() - 'criado_em' - 'audit' = (select d from antes), true, 'restauração devolve tudo igual');
 select app.como('b@x');
@@ -245,22 +250,31 @@ select app.eq(public.chat_read(app.quem('Mestre'))->'owed', '[]'::jsonb, 'nem na
 select app.eq(public.ranking('month','2027-01-01')->'rows'->-1->>'name', 'Bia', 'treino aparece depois de todos');
 select public.set_goal('premio');
 select app.eq(jsonb_array_length(public.home()->'owed'), 1, 'ao concorrer, mostra o mês devido');
-select app.eq((select position is not null and not eligible from app.standings('month','2027-01-01',100) where name = 'Bia'), true, 'concorrente sem pagar tem posição, mas não prêmio');
+select app.eq((select position is null from app.standings('month','2027-01-01',100) where name = 'Bia'), true, 'sem pagar até o dia 10 fica fora da disputa');
 select public.set_goal('treino');
 select app.fails($$select public.set_goal('x')$$, '%inválida%', 'escolha inválida');
 select app.como('m@x');
 select public.admin_set_payment(app.quem('Bia'), '2027-01-01', true);
+select app.eq((select position is null from app.standings('month','2027-01-01',100) where name = 'Bia'), true, 'pago depois do dia 10 fica fora da disputa do mês');
+select app.eq(app.month_pool('2027-01-01'), 20::numeric, 'atrasado não entra no prêmio do mês');
+select app.eq(app.year_pool(), 13::numeric, 'vai todo para o ano (15% de 20 + 10)');
+select app.eq((select (u->>'late')::boolean from jsonb_array_elements(public.admin_overview('2027-01-01')->'users') u where u->>'name' = 'Bia'), true, 'painel mostra o atraso');
+select public.admin_set_payment(app.quem('Bia'), '2027-01-01', false);
+select app.fails($$select public.admin_set_payment(app.quem('Bia'), '2027-01-01', true, '2027-03-01')$$, '%futuro%', 'data futura');
+select public.admin_set_payment(app.quem('Bia'), '2027-01-01', true, '2027-01-09');
 select app.eq((select goal from public.profiles where name = 'Bia'), 'premio', 'pagar coloca na disputa');
 select app.eq((public.home()->'day'->>'date') is not null and jsonb_array_length(public.home()->'day'->'rows') = 3, true, 'resumo do último pregão');
 
 -- fechamento de janeiro
+insert into app.push_subs select 'https://fcm.googleapis.com/mestre', app.quem('Mestre'), 'k', 'a', app.now();
 select app.como('m@x');
 select app.fails($$select public.admin_close('month','2027-01-01')$$, '%ainda não terminou%', 'não fecha mês em curso');
 select app.at('2027-02-02 09:00');
 select app.fails($$select public.admin_close('month','2027-01-01')$$, '%Aguardando o CDI%', 'espera o último CDI');
 select public.robot_ingest('{"cdi":[{"date":"2027-01-29","rate":0.05},{"date":"2027-02-01","rate":0.05}]}');
 select public.ranking('month','2027-01-01');
-select public.admin_close('month','2027-01-01');
+select app.fails($$select public.admin_close('month','2027-01-01')$$, '%já fechado%', 'mês fecha sozinho com o CDI do último dia');
+select app.eq((select body from app.notices where key = 'pagar-month-2027-01-01'), 'Ana: R$ 15,00, Bia: R$ 7,50, Caio: R$ 3,00', 'organizador recebe a lista para pagar');
 select app.eq((select string_agg(name||':'||prize, ' ' order by position) from public.results join public.profiles p on p.id=user_id where kind='month'),
   'Ana:15.00 Bia:7.50 Caio:3.00', 'prêmios 50/25/10 sobre R$ 30');
 select app.eq((select title || ': ' || body from app.notices n join auth.users u on u.id = n.user_id where key = 'month-2027-01-01' and u.email = 'a@x') like 'Janeiro fechado: Você ficou em 1º, com %Prêmio: R$ 15,00.', true, 'fechamento gera aviso');
@@ -282,7 +296,22 @@ select app.at('2027-02-02 10:00');
 select public.admin_set_payment((select id from public.profiles where name='Davi'), '2027-01-01', true);
 select app.eq((select eligible from app.standings('month','2027-02-01',100) where name='Davi'), true, 'atrasado com janeiro pago concorre ao mês');
 select app.eq((select eligible from app.standings('year','2027-01-01',100) where name='Davi'), true, 'e ao ano');
-select app.eq((select eligible from app.standings('year','2027-01-01',100) where name='Ana'), false, 'quem deve fevereiro não concorre ao ano');
+select app.eq((select eligible from app.standings('year','2027-01-01',100) where name='Ana'), true, 'antes do dia 10 fevereiro ainda não é dívida');
+select app.at('2027-02-11 10:00');
+select app.eq((select eligible from app.standings('year','2027-01-01',100) where name='Ana'), false, 'depois do dia 10, quem deve fevereiro não concorre ao ano');
+select app.eq((select position is null from app.standings('month','2027-02-01',100) where name='Ana'), true, 'nem ao mês');
+select public.admin_set_payment(app.quem('Ana'), '2027-02-01', true);
+select app.eq((select eligible from app.standings('year','2027-01-01',100) where name='Ana'), true, 'pagando atrasado volta ao ano');
+select app.eq((select position is null from app.standings('month','2027-02-01',100) where name='Ana'), true, 'mas não ao mês');
+select public.admin_set_payment(app.quem('Ana'), '2027-02-01', false);
+update public.profiles set joined_on = '2027-02-18' where name = 'Davi';
+select app.at('2027-02-18 10:00');
+select app.eq((select position is null from app.standings('month','2027-02-01',100) where name='Davi'), true, 'quem entra depois do dia 10 não disputa o mês');
+select app.at('2027-03-09 10:00'); select public.admin_set_payment(app.quem('Davi'), '2027-03-01', true);
+select app.eq((select eligible from app.standings('month','2027-03-01',100) where name='Davi'), true, 'disputa o mês seguinte');
+select public.admin_set_payment(app.quem('Davi'), '2027-03-01', false);
+update public.profiles set joined_on = '2027-02-02' where name = 'Davi';
+select app.at('2027-02-02 10:00');
 select app.eq(app.year_pool(), 16.00::numeric, 'taxa atrasada vai inteira para o ano (4,50 + 10 + 1,50)');
 select app.eq((select sum(prize) from public.results where kind='month'), 25.50::numeric, 'prêmio de janeiro não muda');
 select public.admin_set_payment((select id from public.profiles where name='Davi'), '2027-01-01', false);

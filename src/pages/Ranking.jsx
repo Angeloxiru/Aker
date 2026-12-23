@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRpc } from '../lib/api'
-import { addMonths, brl, clampMonth, monthName, monthOf } from '../lib/format'
+import { addMonths, brl, clampMonth, dayShort, dueOf, monthName, monthOf } from '../lib/format'
 import { titleOf } from '../lib/aker'
 import { Ret, Segments, State } from '../components/ui'
 
@@ -15,7 +15,7 @@ export default function Ranking({ boot }) {
   const split = kind === 'month' ? s.monthly_split : s.annual_split
   const ranked = r?.rows.filter((x) => x.position != null) ?? [], training = r?.rows.filter((x) => x.position == null) ?? []
   const row = (x) => <li key={x.user_id} className={x.user_id === boot.me.id ? 'me' : ''}><Link to={`/p/${x.user_id}`}>
-    {x.position != null && <i>{x.position}</i>}<span><b>{x.name}</b><small><span className="keep">{brl(x.equity_end)}</span>{x.position != null && !x.eligible && !boot.rehearsal && ', sem taxa paga'}</small></span>
+    {x.position != null && <i>{x.position}</i>}<span><b>{x.name}</b><small><span className="keep">{brl(x.equity_end)}</span>{x.position == null ? (x.goal === 'treino' ? ', só treina' : ', sem taxa no prazo') : !x.eligible && !boot.rehearsal && !r.closed && (kind === 'month' ? `, taxa até ${dayShort(dueOf(month, s))}` : ', taxa pendente')}</small></span>
     <span className="end"><Ret v={x.ret} /><small>{x.prize > 0 && !boot.rehearsal && `${titleOf(kind, 1 + ranked.filter((y) => y.eligible && y.position < x.position).length)}, ${brl(x.prize)}`}</small></span></Link></li>
   return (
     <section>
@@ -33,7 +33,7 @@ export default function Ranking({ boot }) {
           <span>No período</span>{r.bench.ibov != null && <span>Ibovespa <Ret v={r.bench.ibov} /></span>}{r.bench.cdi != null && <span>CDI <Ret v={r.bench.cdi} /></span>}</p>}
         {ranked.length ? <ol className="rows rank">{ranked.map(row)}</ol>
           : <p className="muted pad">{boot.today < s.start_date ? `O ranking começa em ${s.start_date.split('-').reverse().join('/')}.` : 'Ninguém na disputa ainda.'}</p>}
-        {training.length > 0 && <><h2>Em treino</h2><p className="muted small">Fora da classificação e sem prêmio. Aparecem em ordem alfabética.</p><ul className="rows rank">{training.map(row)}</ul></>}
+        {training.length > 0 && <><h2>Fora da disputa</h2><p className="muted small">Só treinam ou não pagaram até o dia {s.fee_day}. Em ordem alfabética.</p><ul className="rows rank">{training.map(row)}</ul></>}
       </>}
     </section>
   )

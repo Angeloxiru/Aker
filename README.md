@@ -30,7 +30,7 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 | Horário | Com o pregão fechado, a ordem fica agendada para a próxima abertura |
 | Visibilidade | Todos veem as carteiras, as operações e as decisões do master, sem poder alterar |
 | Entrada | A pessoa se cadastra e o master libera. Quem entra depois paga também os meses anteriores |
-| Taxa | R$ 10,00 por mês, para quem quer concorrer |
+| Taxa | R$ 10,00 por mês, até o dia 10, para quem quer concorrer |
 | Treino | Grátis. Mesmas regras, mas fora da classificação e sem prêmio |
 | Ensaio | De 22 a 31/12/2026: sem cobrança, sem prêmio, e tudo é zerado no fim |
 | Prêmio do mês | 50%, 25% e 10% do arrecadado, pela rentabilidade só daquele mês. A carteira continua de um mês para o outro. 15% ficam para o ano |
@@ -42,7 +42,10 @@ Taxa e prêmios:
 - Quem entra no meio do ano paga o ano inteiro, inclusive os meses anteriores à entrada. Até lá, não concorre a prêmio.
 - Pagamento feito depois que o mês fechou vai inteiro para o acumulado do ano, pois o prêmio daquele mês já foi definido.
 - Cada pessoa escolhe em **Início** ou **Mais** se quer concorrer ou só treinar, e pode mudar quando quiser. Quem treina não recebe cobrança. Um mês já pago continua na disputa.
-- Quem escolheu concorrer e ainda não pagou aparece na classificação como "sem taxa paga" e não recebe prêmio.
+- **Vencimento no dia 10** (o master pode mudar o dia em **Ajustes**). Até lá, quem ainda não pagou aparece na classificação com o prazo. Depois, fica em "Fora da disputa" naquele mês. Quem entra depois do dia 10 disputa a partir do mês seguinte.
+- Quem paga com atraso perde só o prêmio daquele mês e segue na disputa do ano. O valor vai para o acumulado do ano.
+- Ao marcar um pagamento depois do vencimento, o painel pergunta se a pessoa pagou no prazo.
+- O mês fecha sozinho quando sai o CDI do último dia, normalmente no primeiro dia útil seguinte. O fechamento do ano é manual.
 - Marcar um pagamento coloca a pessoa na disputa.
 - O master também compete.
 
@@ -73,7 +76,7 @@ Exemplo: às 14:00 a tela mostra R$ 10, mas a ação já está em R$ 11 na bolsa
 - **Robô:** a cada 5 minutos, das 8h às 20h59, busca cotações, proventos, desdobramentos e CDI, e executa as ordens.
 - **Fontes:** Yahoo Finance e brapi para cotações, Yahoo para o Ibovespa (brapi de reserva) e Banco Central para o CDI.
 - **Comparação:** o gráfico da carteira e o ranking mostram CDI e Ibovespa no mesmo período.
-- **Avisos no celular:** ordem executada ou não executada, mês fechado, taxa pendente (dias 5 e 25) e, para o master, novo cadastro. Cada pessoa liga em **Mais**. Chegam em até 5 minutos, das 8h às 20h59. No iPhone, o app precisa estar instalado na tela de início.
+- **Avisos no celular:** ordem executada ou não executada, mês fechado, taxa pendente (a partir do dia 5 e no vencimento) e, para o master, novo cadastro e prêmios a pagar. Cada pessoa liga em **Mais**. Chegam em até 5 minutos, das 8h às 20h59. No iPhone, o app precisa estar instalado na tela de início.
 
 ## Início, prêmios e perfis
 

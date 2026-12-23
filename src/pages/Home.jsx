@@ -35,7 +35,7 @@ export default function Home({ boot, onChange }) {
         {boot.rehearsal && <Rehearsal />}
         {!d ? <State q={q} /> : <>
           {wait > 0 ? <p className="now">O sol nasce em <b>{wait} {wait === 1 ? 'dia' : 'dias'}</b>. Aproveite para preparar seu perfil.</p>
-            : m ? <p className="now">{m.position ? <>Você está em <b>{m.position}º de {m.players}</b> na travessia de {monthName(today)}</> : <>Você está em <b>modo treino</b> na travessia de {monthName(today)}</>}, com <Ret v={m.ret} /> e {brl(m.equity)}.</p>
+            : m ? <p className="now">{m.position ? <>Você está em <b>{m.position}º de {m.players}</b> na travessia de {monthName(today)}</> : <>Você está <b>{me.goal === 'treino' ? 'em modo treino' : 'fora da disputa'}</b> na travessia de {monthName(today)}</>}, com <Ret v={m.ret} /> e {brl(m.equity)}.</p>
               : today > s.end_date ? <p className="now">A travessia terminou. Veja quem chegou ao Grande Horizonte.</p> : <p className="now">Acompanhe a travessia de {monthName(today)}.</p>}
           {near && <p>{near.ahead ? <>Faltam <b>{pp(near.gap)}</b> para alcançar <Link to={`/p/${near.id}`}>{near.name}</Link>.</> : <>Você lidera. <Link to={`/p/${near.id}`}>{near.name}</Link> está <b>{pp(near.gap)}</b> atrás.</>}</p>}
           {m && <dl className="today">

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { rpc } from '../lib/api'
-import { brl, monthName } from '../lib/format'
+import { addMonths, brl, dayShort, dueOf, monthName, monthOf } from '../lib/format'
 import { toast, useAction } from './ui'
 
 const copy = (t) => navigator.clipboard.writeText(t).then(() => toast('Chave Pix copiada.'), () => toast('Não consegui copiar. Segure o dedo sobre a chave.', true))
@@ -18,7 +18,7 @@ export function Goal({ boot, onChange, onDone }) {
     <div className="paths">
       <div className={goal === 'premio' ? 'on' : ''}><h3>Concorrer aos prêmios</h3>
         <p>Custa {brl(s.monthly_fee)} por mês, por Pix. Você entra na classificação e disputa os prêmios do mês e do ano.</p>
-        <p className="muted small">Mês sem pagar não dá prêmio. O prêmio do ano exige {months} pagos, inclusive os anteriores à sua entrada.</p>
+        <p className="muted small">Pague até o dia {s.fee_day} de cada mês. Depois disso, só disputa o prêmio do mês seguinte. O prêmio do ano exige {months} pagos, inclusive os anteriores à sua entrada.</p>
         <button className="primary" disabled={busy || goal === 'premio'} onClick={() => pick('premio', 'Você está na disputa.')}>{goal === 'premio' ? 'Sua escolha atual' : 'Quero concorrer'}</button></div>
       <div className={goal === 'treino' ? 'on' : ''}><h3>Só treinar</h3>
         <p>É grátis. Você tem os mesmos {brl(s.initial_capital)} fictícios, as mesmas cotações, o chat e o perfil.</p>
@@ -29,13 +29,14 @@ export function Goal({ boot, onChange, onDone }) {
 }
 
 function Pay({ boot, owed }) {
-  const s = boot.settings
+  const s = boot.settings, due = dueOf(boot.today, s), late = boot.today > due
   return (
     <>
       <p>Falta {owed.map(monthName).join(', ')}: <b>{brl(s.monthly_fee * owed.length)}</b>.</p>
+      <p>{late ? `O prazo deste mês era ${dayShort(due)}. Pagando agora, você segue na disputa do ano. Para o próximo mês, pague até ${dayShort(dueOf(addMonths(monthOf(boot.today), 1), s))}.` : <>Pague até <b>{dayShort(due)}</b> para concorrer neste mês.</>}</p>
       {s.pix_key ? <p className="pix"><span><small>Chave Pix</small><b>{s.pix_key}</b></span><button className="link" onClick={() => copy(s.pix_key)}>Copiar</button></p> : !s.payment_info && <p className="muted small">{boot.me.is_master ? 'Cadastre sua chave Pix em Painel do master, Ajustes.' : 'O organizador ainda não cadastrou a chave Pix. Peça a ele pela conversa.'}</p>}
       {s.payment_info && <p className="muted small">{s.payment_info}</p>}
-      <p className="muted small">Depois de pagar, avise o organizador. Ele confere e marca o mês como pago. Até lá você pode operar normalmente, mas ainda não concorre ao prêmio.</p>
+      <p className="muted small">Depois de pagar, avise o organizador. Ele confere e marca o mês como pago. Você pode operar normalmente enquanto isso.</p>
       <Link className="link" to={boot.me.is_master ? '/master' : `/chat/${boot.organizer}`}>{boot.me.is_master ? 'Abrir o painel' : 'Avisar que paguei'}</Link>
     </>
   )

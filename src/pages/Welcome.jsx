@@ -6,7 +6,7 @@ import { Rehearsal } from '../components/Path'
 import { HowItWorks, opensOn, Story } from '../components/Legend'
 
 // Mostrado enquanto as regras reais não chegam do banco.
-const RULES = { start_date: '2027-01-01', end_date: '2027-12-31', initial_capital: 100000, monthly_fee: 10, monthly_split: [50, 25, 10], annual_split: [50, 20, 15, 10, 5] }
+const RULES = { start_date: '2027-01-01', end_date: '2027-12-31', initial_capital: 100000, monthly_fee: 10, fee_day: 10, monthly_split: [50, 25, 10], annual_split: [50, 20, 15, 10, 5] }
 
 export default function Welcome() {
   const [rules, setRules] = useState(RULES)

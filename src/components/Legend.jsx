@@ -100,7 +100,7 @@ export function HowItWorks({ rules: s }) {
         <dl className="laws">
           <div><dt>Ninguém compra o passado</dt><dd>A ordem sai pelo primeiro preço formado na bolsa depois do envio. Ver a alta antes não ajuda.</dd></div>
           <div><dt>Tudo às claras</dt><dd>Carteiras, operações e decisões do organizador ficam visíveis para todos.</dd></div>
-          <div><dt>Quem atravessa, contribui</dt><dd>{brl(s.monthly_fee)} por mês. Só concorre quem está em dia. Quem entra depois paga também os meses anteriores.</dd></div>
+          <div><dt>Quem atravessa, contribui</dt><dd>{brl(s.monthly_fee)} por mês, até o dia {s.fee_day ?? 10}. Quem perde o prazo só disputa o mês seguinte. Quem entra depois paga também os meses anteriores.</dd></div>
           <div><dt>Treinar é de graça</dt><dd>Quem não quer disputar prêmio usa o app sem pagar, fora da classificação.</dd></div>
         </dl>
       </section>

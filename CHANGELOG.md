@@ -4,7 +4,12 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
-## [0.12.3] 23/12/2026
+## [0.13.0] 23/12/2026
+
+### Novo
+
+- A taxa vence no dia 10 de cada mês. Quem perde o prazo, ou entra depois dele, disputa a partir do mês seguinte e segue na disputa do ano se pagar o atrasado.
+- O mês fecha sozinho quando sai o CDI do último dia. O organizador recebe a lista de prêmios a pagar.
 
 ### Corrigido
 

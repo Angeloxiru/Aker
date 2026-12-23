@@ -79,10 +79,10 @@ export default function More({ boot, onChange }) {
         <h2>Concorrer ou treinar</h2>
         <p>Quem paga a taxa concorre aos prêmios. Quem quer só treinar usa o app de graça, com as mesmas regras, mas fica fora da classificação e não recebe prêmio. Dá para mudar quando quiser.</p>
         <h2>Prêmios</h2>
-        <p>A taxa é de {brl(s.monthly_fee)} por mês. Do arrecadado no mês, {s.monthly_split.map((v, i) => `${v}% vão para o ${i + 1}º`).join(', ')} e {reserve}% ficam para o fim do ano. Conta só quanto a carteira rendeu no mês. Ela segue de um mês para o outro, sem voltar ao valor inicial.</p>
+        <p>A taxa é de {brl(s.monthly_fee)} por mês, paga até o dia {s.fee_day}. Do arrecadado no mês, {s.monthly_split.map((v, i) => `${v}% vão para o ${i + 1}º`).join(', ')} e {reserve}% ficam para o fim do ano. Conta só quanto a carteira rendeu no mês. Ela segue de um mês para o outro, sem voltar ao valor inicial.</p>
         <p>O acumulado do ano é dividido assim: {s.annual_split.map((v, i) => `${v}% para o ${i + 1}º`).join(', ')}. Conta a rentabilidade desde a entrada.</p>
-        <p>Só recebe o prêmio do mês quem pagou a taxa daquele mês. O prêmio do ano exige os 12 meses pagos.</p>
-        <p>Quem entra no meio do ano paga também os meses anteriores, desde o início. Sem isso, não concorre a prêmio. O valor de meses já fechados vai para o acumulado do ano.</p>
+        <p>Quem paga no prazo disputa o mês. Quem atrasa, ou entra depois do vencimento, disputa a partir do mês seguinte. O prêmio do ano exige os 12 meses pagos, mesmo com atraso.</p>
+        <p>Quem entra no meio do ano paga também os meses anteriores, desde o início. Sem isso, não concorre a prêmio. O valor pago com atraso vai para o acumulado do ano. O mês fecha sozinho depois do último dia.</p>
         <p>Em caso de empate, os prêmios das posições empatadas são somados e divididos.</p>
         <h2>Transparência</h2>
         <p>Todos podem ver as carteiras, as operações de todos e as decisões do master. No chat, a sala é de todos e as conversas são privadas entre as duas pessoas.</p>
