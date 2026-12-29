@@ -46,7 +46,7 @@ export default function StockInfo({ ticker, price, today }) {
       <dl className="facts">{rows.map(([k, about, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? <span className="muted">Sem dados</span>}</dd><small>{about}</small></div>)}</dl>
       <details className="small"><summary>Como ler estes números</summary>
         <p>{d.ref ? `Balanço de ${day(d.ref)}, somando os últimos 12 meses. ` : ''}Dividendos sem descontar imposto: {brl(d.div12)} por ação. O gráfico não inclui dividendos.</p>
-        {d.usd && <p>A fonte informa o balanço desta empresa em dólar. P/L e P/VP foram convertidos e são aproximados.</p>}
+        {d.usd && <p>A fonte informa o balanço desta empresa em dólar. P/L e P/VP foram convertidos, e a dívida pode usar parte do balanço anual. Os três são aproximados.</p>}
         <p>A dívida não inclui aluguéis. Bancos e seguradoras não têm margem bruta nem EBITDA. Fonte: Yahoo Finance. Outros sites podem fazer a conta de outro jeito. Não é recomendação de compra.</p></details>
     </div>
   )
