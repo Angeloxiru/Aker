@@ -4,6 +4,12 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+## [0.15.1] 29/12/2026
+
+### Corrigido
+
+- No gráfico de 5 anos, o último ano ocupava mais da metade do espaço. Agora todos os anos têm o mesmo tamanho.
+
 ## [0.15.0] 29/12/2026
 
 ### Novo

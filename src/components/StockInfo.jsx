@@ -28,7 +28,9 @@ export default function StockInfo({ ticker, price, today }) {
   const options = PERIODS.filter(([m], i) => i === 0 || all[0].date <= back(today, PERIODS[i - 1][0]))
   const chosen = options.some(([m]) => m === period) ? period : options.at(-1)[0]
   const from = back(today, Number(chosen))
-  const data = all.filter((x) => x.date >= from)
+  // em 5 anos, um ponto por semana do começo ao fim: misturar dias e semanas esticaria o último ano
+  const daily = d.hist.length - 252
+  const data = all.filter((x, i) => x.date >= from && (chosen !== '60' || i < daily || i === all.length - 1 || (i - daily) % 5 === 0))
   const rows = [
     ['DY', 'Dividendos em 12 meses', perc(d.div12 / price)],
     ['P/L', 'Preço / lucro', d.eps == null ? null : d.eps > 0 ? dec(price / d.eps, 1) : 'Prejuízo'],

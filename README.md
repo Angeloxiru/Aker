@@ -237,7 +237,11 @@ Para publicar uma mudança:
 npm run versao correcao
 ```
 
-3. Leve para a `main`. O GitHub publica o app e cria a marca `vX.Y.Z` com as notas. Se o número já tiver sido publicado com outro código, a publicação é barrada.
+3. Revise três vezes, de três formas diferentes, antes de levar ao ar:
+   - **Testes automáticos:** `npm test`, `npm run build` e o app aberto num navegador, em tela de celular.
+   - **Dados reais:** comparar o resultado com uma segunda fonte ou com o banco de verdade.
+   - **Leitura do código:** reler toda a mudança procurando erros que os testes não pegam.
+4. Leve para a `main`. O GitHub publica o app e cria a marca `vX.Y.Z` com as notas. Se o número já tiver sido publicado com outro código, a publicação é barrada.
 
 O número da versão aparece no topo do app. O app se atualiza sozinho ao abrir, ao voltar para ele, ao trocar de tela e a cada minuto enquanto está aberto, sem perder os avisos ligados. Se a pessoa estiver preenchendo algo, ele espera ela sair da tela.
 
