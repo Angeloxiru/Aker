@@ -119,5 +119,5 @@ blockquote { margin: 0 0 8px; font: 300 1.5rem/1.35 'Josefin Sans', sans-serif; 
 .carry { margin: 0 0 1.5rem; }
 .carry .small { margin-top: .25rem; }
 .info { margin: 20px 0 28px; } .info .chart { margin-top: 8px; } .info details { margin-top: 12px; }
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; margin: 20px 0 0; } .facts div { display: block; border: 0; border-top: 1px solid var(--line); padding: 10px 0 12px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; margin: 20px 0 0; border: 0; } .facts div { display: block; border: 0; border-top: 1px solid var(--line); padding: 10px 0 12px; }
 .facts dt { font-size: .8125rem; color: var(--soft); } .facts dd { margin: 0; font-size: 1.125rem; } .facts small { display: block; color: var(--soft); font-size: .75rem; line-height: 1.3; }
