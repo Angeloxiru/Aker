@@ -4,6 +4,12 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+## [0.15.0] 29/12/2026
+
+### Novo
+
+- Ao abrir uma ação, aparecem o gráfico de preços (1 mês a 5 anos) e os indicadores DY, P/L, P/VP, dívida líquida/EBITDA, margem bruta e margem líquida.
+
 ## [0.14.1] 23/12/2026
 
 ### Alterado

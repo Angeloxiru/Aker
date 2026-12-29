@@ -112,6 +112,76 @@ export async function fetchEvents(ticker, ctx) {
   }
 }
 
+// ---------- Ficha da ação: indicadores e histórico ----------
+// Quantas ações formam cada unit. Unit fora da lista fica sem P/L e P/VP, para não mostrar conta errada.
+const UNITS = { ALUP11: 3, BPAC11: 3, BRBI11: 3, ENGI11: 5, KLBN11: 5, SANB11: 2, SAPR11: 5, TAEE11: 3 }
+const FIELDS = ['trailingOperatingRevenue', 'trailingGrossProfit', 'trailingNetIncome', 'trailingOperatingIncome', 'trailingTotalOperatingIncomeAsReported',
+  'trailingReconciledDepreciation', 'annualReconciledDepreciation', 'quarterlyTotalDebt', 'quarterlyCapitalLeaseObligations',
+  'quarterlyCashCashEquivalentsAndShortTermInvestments', 'quarterlyStockholdersEquity', 'quarterlyOrdinarySharesNumber']
+
+// Último valor de cada campo do balanço: { campo: { v, date, usd } }
+export function parseFundamentals(j) {
+  const out = {}
+  for (const r of j?.timeseries?.result ?? []) {
+    const k = r.meta?.type?.[0]
+    const x = (r[k] ?? []).filter((y) => y?.reportedValue?.raw != null).sort((a, b) => a.asOfDate.localeCompare(b.asOfDate)).at(-1)
+    if (x) out[k] = { v: Number(x.reportedValue.raw), date: x.asOfDate, usd: x.currencyCode === 'USD' }
+  }
+  return out
+}
+
+// fx = [[data, dólar no fim do mês]]. Balanço em dólar: patrimônio pelo câmbio da data, lucro pela média dos 12 meses.
+export function indicators(ticker, f, chart, fx = [], now = Date.now()) {
+  const g = (k) => f[k]?.v ?? null
+  const ratio = (a, b) => (a != null && b > 0 ? Number((a / b).toFixed(4)) : null)
+  const until = (date) => fx.filter(([d]) => d.slice(0, 7) <= date.slice(0, 7)).map(([, v]) => v)
+  const brl = (k, avg) => {
+    const x = f[k]
+    if (!x || !x.usd) return x?.v ?? null
+    const r = until(x.date).slice(avg ? -12 : -1)
+    return r.length ? x.v * r.reduce((a, b) => a + b, 0) / r.length : null
+  }
+  const per = ticker.endsWith('11') ? UNITS[ticker] : 1
+  let shares = f.quarterlyOrdinarySharesNumber?.v ?? null
+  // desdobramento depois do balanço muda a quantidade de ações
+  for (const s of Object.values(chart.events?.splits ?? {}))
+    if (shares && spDate(s.date) > f.quarterlyOrdinarySharesNumber.date) shares *= s.numerator / s.denominator
+  const each = (v) => (v != null && shares > 0 && per ? Number((v / shares * per).toFixed(6)) : null)
+  const op = g('trailingTotalOperatingIncomeAsReported') ?? g('trailingOperatingIncome')
+  const dep = g('trailingReconciledDepreciation') ?? g('annualReconciledDepreciation')
+  const cash = g('quarterlyCashCashEquivalentsAndShortTermInvestments'), debt = g('quarterlyTotalDebt')
+  const div = Object.values(chart.events?.dividends ?? {}).filter((d) => d.date * 1000 > now - 365 * 864e5 && d.date * 1000 <= now)
+  return {
+    eps: each(brl('trailingNetIncome', true)), bvps: each(brl('quarterlyStockholdersEquity', false)),
+    div12: Number(div.reduce((a, d) => a + d.amount, 0).toFixed(6)),
+    gross: ratio(g('trailingGrossProfit'), g('trailingOperatingRevenue')), net: ratio(g('trailingNetIncome'), g('trailingOperatingRevenue')),
+    debt: op != null && dep != null && debt != null && cash != null ? ratio(debt - (g('quarterlyCapitalLeaseObligations') ?? 0) - cash, op + dep) : null,
+    ref: f.trailingNetIncome?.date ?? f.quarterlyStockholdersEquity?.date ?? null, usd: Boolean(f.trailingNetIncome?.usd)
+  }
+}
+
+// Fechamentos: por dia no último ano e por semana antes disso.
+export function parseHistory(r) {
+  const c = r.indicators?.quote?.[0]?.close ?? []
+  const all = [...new Map((r.timestamp ?? []).map((t, i) => [spDate(t), c[i]]).filter(([, v]) => v > 0)).entries()]
+  const from = all.length - 252
+  return all.filter((_, i) => i >= from || (from - i) % 5 === 0).map(([d, v]) => [d, Number(v.toFixed(2))])
+}
+
+export async function fetchInfo(ticker) {
+  const now = Math.floor(Date.now() / 1000), sym = encodeURIComponent(`${ticker}.SA`)
+  const chart = await yahoo(`${ticker}.SA`, 'range=5y&interval=1d&events=div%2Csplits')
+  // sem balanço, a ficha ainda mostra o gráfico e o DY
+  const f = await getJson(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${sym}?type=${FIELDS.join('%2C')}&period1=${now - 730 * 86400}&period2=${now}`)
+    .then(parseFundamentals).catch(() => ({}))
+  let fx = []
+  if (Object.values(f).some((x) => x.usd)) {
+    const r = await yahoo('USDBRL=X', 'range=2y&interval=1mo').catch(() => null)
+    fx = (r?.timestamp ?? []).map((t, i) => [spDate(t + 86400), r.indicators.quote[0].close[i]]).filter(([, v]) => v > 0)
+  }
+  return { ...indicators(ticker, f, chart, fx), hist: parseHistory(chart) }
+}
+
 export function parseYahooIbov(r) {
   const c = r.indicators?.quote?.[0]?.close ?? []
   return (r.timestamp ?? []).map((t, i) => ({ date: spDate(t), close: c[i] })).filter((x) => x.close > 0)

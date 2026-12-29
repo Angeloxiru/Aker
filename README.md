@@ -76,6 +76,7 @@ Exemplo: às 14:00 a tela mostra R$ 10, mas a ação já está em R$ 11 na bolsa
 - **Robô:** a cada 5 minutos, das 8h às 20h59, busca cotações, proventos, desdobramentos e CDI, e executa as ordens.
 - **Fontes:** Yahoo Finance e brapi para cotações, Yahoo para o Ibovespa (brapi de reserva) e Banco Central para o CDI.
 - **Comparação:** o gráfico da carteira e o ranking mostram CDI e Ibovespa no mesmo período.
+- **Ficha da ação:** ao abrir uma ação, gráfico de linha com 1 mês, 6 meses, 1 ano e 5 anos, e seis indicadores: DY, P/L, P/VP, dívida líquida/EBITDA, margem bruta e margem líquida. Os dados vêm do Yahoo Finance e ficam guardados por 12 horas. Petrobras, Vale e Embraer vêm em dólar e são convertidas, então P/L e P/VP delas são aproximados. Indicador que falta aparece como "Sem dados".
 - **Avisos no celular:** ordem executada ou não executada, mês fechado, taxa pendente (a partir do dia 5 e no vencimento) e, para o master, novo cadastro e prêmios a pagar. Cada pessoa liga em **Mais**. Chegam em até 5 minutos, das 8h às 20h59. No iPhone, o app precisa estar instalado na tela de início.
 
 ## Início, prêmios e perfis
@@ -149,7 +150,7 @@ select app.restart('2027-01-01');
 ```
 src/                     telas do app
 supabase/migrations/     tabelas, motor de regras, funções do app e agendamento
-supabase/functions/      robo, cotacao e senha
+supabase/functions/      robo, cotacao, ficha e senha
 supabase/tests/          testes das regras
 scripts/versao.mjs       controle de versões
 ```

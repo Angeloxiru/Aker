@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseYahooQuote, parseYahooEvents, parseCdi, parseBrapiQuote, parseBrapiEvents, parseYahooIbov, parseTurnover, fetchQuotes, BRAPI_DELAY_MIN, TICKER } from '../functions/_shared/fontes.js'
+import { parseYahooQuote, parseYahooEvents, parseCdi, parseBrapiQuote, parseBrapiEvents, parseYahooIbov, parseTurnover, fetchQuotes, BRAPI_DELAY_MIN, TICKER, parseFundamentals, indicators, parseHistory } from '../functions/_shared/fontes.js'
 
 const base = { meta: { regularMarketPrice: 11, regularMarketTime: 1000, chartPreviousClose: 10, currentTradingPeriod: { regular: { end: 2000 } } },
   timestamp: [600, 660, 720, 1000], indicators: { quote: [{ open: [10, null, 10.5, 11] }] } }
@@ -53,4 +53,40 @@ test('troca de fonte sozinha, respeitando a principal e a cota', async (t) => {
 test('aceita ações e recusa BDR, opção e fração', () => {
   for (const t of ['PETR4', 'B3SA3', 'TAEE11']) assert.ok(TICKER.test(t))
   for (const t of ['AAPL34', 'PETRA100', 'PETR4F', 'PETR1']) assert.ok(!TICKER.test(t))
+})
+
+const bal = (o, currencyCode = 'BRL') => parseFundamentals({ timeseries: { result: Object.entries(o).map(([k, raw]) => ({ meta: { type: [k] }, [k]: [null, { asOfDate: '2026-06-30', currencyCode, reportedValue: { raw: 1 } }, { asOfDate: '2026-09-30', currencyCode, reportedValue: { raw } }] })) } })
+const MGLU = { trailingOperatingRevenue: 38201173000, trailingGrossProfit: 11423666000, trailingNetIncome: -6777000, trailingOperatingIncome: 1410e6, trailingTotalOperatingIncomeAsReported: 1672e6,
+  trailingReconciledDepreciation: 1325e6, quarterlyTotalDebt: 8845e6, quarterlyCapitalLeaseObligations: 3684e6, quarterlyCashCashEquivalentsAndShortTermInvestments: 2050e6, quarterlyStockholdersEquity: 11171e6, quarterlyOrdinarySharesNumber: 775686978 }
+test('indicadores conferidos com a brapi em 29/12/2026 (MGLU3)', () => {
+  const i = indicators('MGLU3', bal(MGLU), {})
+  assert.equal(i.gross, 0.299); assert.equal(i.net, -0.0002); assert.equal(i.debt, 1.038); assert.ok(i.eps < 0); assert.equal(i.ref, '2026-09-30')
+})
+test('indicador sem dado fica vazio, não vira zero nem conta errada', () => {
+  const { trailingReconciledDepreciation, trailingGrossProfit, ...o } = MGLU
+  const i = indicators('MGLU3', bal(o), {})
+  assert.equal(i.debt, null); assert.equal(i.gross, null)
+  assert.deepEqual([indicators('XPTO3', {}, {}).eps, indicators('XPTO3', {}, {}).ref], [null, null])
+})
+test('unit soma as ações que a formam; unit desconhecida fica sem P/L', () => {
+  const f = bal({ trailingNetIncome: 1655838000, quarterlyOrdinarySharesNumber: 1033496721 })
+  assert.equal(indicators('TAEE11', f, {}).eps.toFixed(2), '4.81')
+  assert.equal(indicators('ZZZZ11', f, {}).eps, null)
+})
+test('balanço em dólar: lucro pela média e patrimônio pelo câmbio da data', () => {
+  const f = bal({ trailingNetIncome: 100, quarterlyStockholdersEquity: 100, quarterlyOrdinarySharesNumber: 100 }, 'USD')
+  const i = indicators('PETR4', f, {}, [['2026-08-31', 4], ['2026-09-30', 6], ['2026-10-31', 99]])
+  assert.deepEqual([i.eps, i.bvps, i.usd], [5, 6, true])
+  assert.equal(indicators('PETR4', f, {}).eps, null)
+})
+test('desdobramento depois do balanço e dividendos de 12 meses', () => {
+  const now = Date.UTC(2026, 11, 29), s = (y, m, d) => Date.UTC(y, m, d, 13) / 1000
+  const i = indicators('X', bal({ trailingNetIncome: 100, quarterlyOrdinarySharesNumber: 100 }), { events: { splits: { a: { date: s(2026, 10, 3), numerator: 2, denominator: 1 } },
+    dividends: { a: { date: s(2025, 11, 1), amount: 9 }, b: { date: s(2026, 5, 1), amount: 0.4 }, c: { date: s(2026, 11, 1), amount: 0.1 } } } }, [], now)
+  assert.equal(i.eps, 0.5); assert.equal(i.div12, 0.5)
+})
+test('histórico: diário no último ano, semanal antes', () => {
+  const n = 1000, t0 = Date.UTC(2022, 0, 1, 13) / 1000
+  const h = parseHistory({ timestamp: Array.from({ length: n }, (_, i) => t0 + i * 86400), indicators: { quote: [{ close: Array.from({ length: n }, (_, i) => (i === 990 ? null : i + 1)) }] } })
+  assert.equal(h.at(-1)[1], 1000); assert.equal(h.length, 252 + 149); assert.ok(h.every(([, v]) => v > 0))
 })

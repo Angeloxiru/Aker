@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { fn, rpc, useRpc } from '../lib/api'
 import { brl, int, num, stamp } from '../lib/format'
 import { Ret, Segments, State, toast, useAction } from '../components/ui'
+import StockInfo from '../components/StockInfo'
 
 export default function Order({ boot }) {
   const { ticker } = useParams()
@@ -15,6 +16,7 @@ export default function Order({ boot }) {
   const [qty, setQty] = useState('')
   const [limit, setLimit] = useState('')
   const [busy, run] = useAction()
+  const form = useRef(null)
 
   const open = async (t) => {
     const ok = await run(async () => { await fn('cotacao', { ticker: t }); await list.reload() })
@@ -63,8 +65,10 @@ export default function Order({ boot }) {
     <section>
       <button className="link" onClick={() => go('/ordem')}>Trocar ação</button>
       <div className="hero"><h1>{a.ticker} <small>{a.name}</small></h1><p className="figure">{brl(a.price)}</p>
-        <p className="muted small">Preço de {stamp(a.market_time)}{a.prev_close && <>, <Ret v={a.price / a.prev_close - 1} /> no dia</>}. Já pode ter mudado.</p></div>
-      <form onSubmit={submit}>
+        <p className="muted small">Preço de {stamp(a.market_time)}{a.prev_close && <>, <Ret v={a.price / a.prev_close - 1} /> no dia</>}. Já pode ter mudado.</p>
+        <button type="button" className="link" onClick={() => form.current.scrollIntoView({ behavior: 'smooth' })}>Ir para a ordem</button></div>
+      <StockInfo ticker={ticker} price={a.price} today={boot.today} />
+      <form ref={form} onSubmit={submit}>
         <Segments label="Compra ou venda" value={side} onChange={setSide} options={[['buy', 'Comprar'], ['sell', 'Vender']]} />
         <Segments label="Tipo de ordem" value={kind} onChange={setKind} options={[['market', 'A mercado'], ['limit', 'Com limite']]} />
         <label>Quantidade<input inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" />

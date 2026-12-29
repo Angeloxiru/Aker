@@ -9,6 +9,10 @@ entrypoint = "./functions/robo/index.js"
 verify_jwt = true
 entrypoint = "./functions/cotacao/index.js"
 
+[functions.ficha]
+verify_jwt = true
+entrypoint = "./functions/ficha/index.js"
+
 [functions.senha]
 verify_jwt = true
 entrypoint = "./functions/senha/index.js"

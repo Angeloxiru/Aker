@@ -441,4 +441,10 @@ select app.fails($$select public.place_order('ZZZZ3','buy','market',1)$$, '%nego
 select app.como('m@x'); select public.admin_settings('{"min_turnover":0}'); select app.como('b@x');
 select app.eq((select (x->>'blocked')::boolean from jsonb_array_elements(public.list_assets()) x where x->>'ticker' = 'ZZZZ3'), false, 'com zero, aparece liberada');
 select app.eq(public.place_order('ZZZZ3','buy','market',1) > 0, true, 'e compra');
+
+-- ficha da ação
+select app.eq(public.robot_info('PETR4') - 'data', '{"known":true,"fresh":false}'::jsonb, 'ficha ainda não guardada');
+select public.robot_info_save('PETR4', '{"eps":1}'); select app.eq(public.robot_info('PETR4'), '{"known":true,"fresh":true,"data":{"eps":1}}'::jsonb, 'ficha guardada');
+update app.stock_info set fetched_at = fetched_at - interval '13 hours'; select app.eq((public.robot_info('PETR4')->>'fresh')::boolean, false, 'vence em 12 horas');
+select app.eq(has_function_privilege('authenticated','public.robot_info_save(text,jsonb)','execute') or has_function_privilege('anon','public.robot_info(text)','execute'), false, 'só o servidor grava e lê a ficha');
 \echo TODOS OS TESTES PASSARAM
