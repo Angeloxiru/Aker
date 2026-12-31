@@ -4,6 +4,10 @@ O número segue MAIOR.MENOR.CORREÇÃO. Veja no README quando subir cada parte.
 
 ## [Não publicado]
 
+### Mudou
+
+- Ensaio zerado em 31/12/2026. O torneio de 2027 está aberto.
+
 ## [0.15.1] 29/12/2026
 
 ### Corrigido

@@ -16,7 +16,7 @@ App instalável (PWA) para um torneio de simulação de investimentos em ações
 - [x] Desligar a confirmação de e-mail no Supabase
 - [x] Ativar o GitHub Pages e levar o código para a `main`
 - [x] Cadastrar e promover o usuário master
-- [ ] Zerar o ensaio em 31/12/2026
+- [x] Zerar o ensaio em 31/12/2026
 
 ## Regras
 
